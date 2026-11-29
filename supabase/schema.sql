@@ -1,0 +1,72 @@
+-- Apply to a fresh Supabase project to create the football data tables.
+-- This file creates empty tables. The dashboard ships with its own snapshots.
+begin;
+
+create table if not exists public.j1_match_import (
+    fixture_id bigint primary key,
+    season integer not null,
+    round text,
+    kickoff_at timestamptz not null,
+    status text not null,
+    home_team text not null,
+    away_team text not null,
+    home_goals integer,
+    away_goals integer,
+    fixture jsonb not null,
+    team_stats jsonb,
+    player_stats jsonb
+);
+
+create table if not exists public.epl_match_import (
+    season integer not null,
+    matchweek smallint not null check (matchweek between 1 and 38),
+    match_date date not null,
+    kickoff_at timestamptz,
+    home_team text not null,
+    away_team text not null check (away_team <> home_team),
+    home_goals smallint not null check (home_goals >= 0),
+    away_goals smallint not null check (away_goals >= 0),
+    fixture jsonb not null,
+    source_url text not null,
+    primary key (season, home_team, away_team)
+);
+
+create table if not exists public.championship_match_import (
+    season integer not null,
+    matchweek smallint not null check (matchweek between 1 and 46),
+    match_date date not null,
+    kickoff_at timestamptz not null,
+    home_team text not null,
+    away_team text not null check (away_team <> home_team),
+    home_goals smallint not null check (home_goals >= 0),
+    away_goals smallint not null check (away_goals >= 0),
+    fixture jsonb not null,
+    source_url text not null,
+    primary key (season, home_team, away_team)
+);
+
+create table if not exists public.epl_match_xg (
+    season integer not null,
+    home_team text not null,
+    away_team text not null,
+    understat_id integer not null unique,
+    source_match_date date not null,
+    home_xg numeric not null check (home_xg >= 0 and home_xg < 'Infinity'::numeric),
+    away_xg numeric not null check (away_xg >= 0 and away_xg < 'Infinity'::numeric),
+    source_url text not null,
+    primary key (season, home_team, away_team),
+    foreign key (season, home_team, away_team)
+        references public.epl_match_import (season, home_team, away_team)
+);
+
+alter table public.j1_match_import enable row level security;
+alter table public.epl_match_import enable row level security;
+alter table public.championship_match_import enable row level security;
+alter table public.epl_match_xg enable row level security;
+
+revoke all on public.j1_match_import, public.epl_match_import,
+    public.championship_match_import, public.epl_match_xg from anon, authenticated;
+grant select, insert, update on public.j1_match_import, public.epl_match_import,
+    public.championship_match_import, public.epl_match_xg to service_role;
+
+commit;

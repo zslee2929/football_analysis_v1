@@ -1,0 +1,52 @@
+'use strict';
+
+const siteTitle = 'Football League Fluctuation Lab';
+const leagueKey = new URLSearchParams(location.search).get('league');
+const leagues = {
+  j1: {
+    short: 'J1', name: 'J1 League', timezone: 'Asia/Tokyo', country: 'Japan',
+    defaultClub: 'Vissel Kobe', tier: 1, matches: J1_MATCHES, crests: CRESTS,
+    relegation: {2018:17,2019:17,2021:17,2022:17,2023:18,2024:18},
+    ranges: 'the 2018–2024 seasons', bottomGapRanks: [17,18]
+  },
+  epl: {
+    short: 'EPL', name: 'Premier League', timezone: 'Europe/London', country: 'UK',
+    defaultClub: 'Manchester City', tier: 1, matches: EPL_MATCHES, crests: EPL_CRESTS,
+    relegation: {2018:18,2019:18,2020:18,2021:18,2022:18,2023:18,2024:18},
+    ranges: '2018/19–2024/25', bottomGapRanks: [17,18]
+  },
+  championship: {
+    short: 'EFL', name: 'EFL Championship', timezone: 'Europe/London', country: 'UK',
+    defaultClub: 'Leeds United', tier: 2, matches: CHAMPIONSHIP_MATCHES, crests: CHAMPIONSHIP_CRESTS,
+    relegation: {2018:22,2019:22,2020:22,2021:22,2022:22,2023:22,2024:22},
+    ranges: '2018/19–2024/25', bottomGapRanks: [21,22]
+  }
+};
+const hasSelectedLeague = Object.hasOwn(leagues,leagueKey);
+const league = hasSelectedLeague?leagues[leagueKey]:leagues.j1;
+const isJ1 = league === leagues.j1;
+const MATCHES = league.matches;
+const seasonLabel = year => isJ1 ? String(year) : year+'/'+String(year+1).slice(-2);
+const ordinal = rank => rank%100>=11 && rank%100<=13 ? rank+'th' :
+  rank+({1:'st',2:'nd',3:'rd'}[rank%10]??'th');
+const bottomGapLabel = league.bottomGapRanks.map(ordinal).join('–');
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (!hasSelectedLeague) return;
+  document.documentElement.dataset.league = leagueKey;
+  document.title = siteTitle+' · '+league.name;
+  document.querySelector('#leaguePicker').hidden = true;
+  document.querySelector('#dashboard').hidden = false;
+  document.querySelector('#switchLeague').hidden = false;
+  const headingLogo = document.querySelector('#headingLeagueLogo');
+  headingLogo.src = 'league-logos/'+leagueKey+'.png';
+  headingLogo.hidden = false;
+  document.querySelector('#leagueHeading').textContent = league.name;
+  document.querySelector('#leagueIntro').textContent = 'Track '+league.name+
+    ' standings, form and points gaps across '+league.ranges+'.';
+  document.querySelectorAll('[data-match-date]').forEach(cell => cell.textContent = 'Date ('+league.country+')');
+  document.querySelectorAll('[data-bottom-gap-label]').forEach(cell => cell.textContent = bottomGapLabel+' gap');
+  document.querySelector('#phaseLeagueLabel').textContent = league.short+' avg';
+  document.querySelectorAll('[data-league-only]').forEach(node=>node.hidden =
+    !node.dataset.leagueOnly.split(' ').includes(leagueKey));
+});

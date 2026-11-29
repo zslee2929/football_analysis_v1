@@ -1,0 +1,173 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Football League Fluctuation Lab</title><link rel="icon" type="image/svg+xml" href="football.svg"><link rel="stylesheet" href="style.css"><script defer src="matches.js"></script><script defer src="crests.js"></script><script defer src="xg.js"></script><script defer src="epl-matches.js"></script><script defer src="epl-crests.js"></script><script defer src="championship-matches.js"></script><script defer src="championship-crests.js"></script><script defer src="epl-xg.js"></script><script defer src="league-config.js"></script><script defer src="definitions.js"></script><script defer src="app.js"></script><script defer src="league.js"></script></head>
+<body><a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap mast">
+  <a class="site-brand" href="?"><img src="football.svg" alt="" width="28" height="28"><span>Football League Fluctuation Lab</span></a>
+  <div class="mast-tools"><span id="coverage"></span><a id="switchLeague" href="?" hidden>Change league <span aria-hidden="true">↗</span></a></div>
+</div></header>
+<main id="main" class="wrap" tabindex="-1">
+<section id="leaguePicker" class="intro league-landing" aria-labelledby="leaguePickerTitle">
+  <div class="hero">
+    <h1 id="leaguePickerTitle">How football tables move</h1>
+    <p>Explore how standings change over a season, which races stay close, and where individual clubs gain or lose ground.</p>
+  </div>
+  <h2 class="landing-title">Choose a league</h2>
+  <div class="league-picker-grid">
+    <a class="card league-choice" href="?league=j1"><img class="league-logo" src="league-logos/j1.png" alt="" width="54" height="54"><strong>J1 League</strong><span>Japan · 2018–2024</span><span class="choice-arrow" aria-hidden="true">↗</span></a>
+    <a class="card league-choice" href="?league=epl"><img class="league-logo" src="league-logos/epl.png" alt="" width="54" height="54"><strong>Premier League</strong><span>England · 2018/19–2024/25</span><span class="choice-arrow" aria-hidden="true">↗</span></a>
+    <a class="card league-choice" href="?league=championship"><img class="league-logo" src="league-logos/championship.png" alt="" width="54" height="54"><strong>EFL Championship</strong><span>England · 2018/19–2024/25</span><span class="choice-arrow" aria-hidden="true">↗</span></a>
+  </div>
+</section>
+<div id="dashboard" hidden>
+<section class="intro dashboard-intro"><div class="hero">
+  <img id="headingLeagueLogo" class="league-logo" alt="" width="76" height="76" hidden>
+  <div><h1 id="leagueHeading"></h1><p id="leagueIntro"></p></div>
+</div></section>
+<nav class="tabs" role="tablist" aria-label="Analysis view"><button id="leagueTab" role="tab" aria-controls="leaguePanel" aria-selected="true">League overview</button><button id="clubTab" role="tab" aria-controls="clubPanel" aria-selected="false" tabindex="-1">Club analysis</button><button id="methodTab" role="tab" aria-controls="methodPanel" aria-selected="false" tabindex="-1">Methodology</button></nav>
+<section id="leaguePanel" role="tabpanel" aria-labelledby="leagueTab">
+  <div class="control-panel"><h2>League view controls</h2><div class="controls"><label><span>Focus season <small>Sets the overview, charts and match results</small></span><select id="leagueSeason"></select></label><label><span>Matchweek cutoff <small>Snapshots, trends and season comparisons through this round</small></span><select id="leagueCutoff"><option value="full">All matchweek snapshots</option></select></label></div></div>
+<div class="dashboard-section">
+  <section class="season-brief" aria-labelledby="seasonBriefTitle">
+    <h2 id="seasonBriefTitle">Season at a glance</h2>
+    <p id="seasonBrief" aria-live="polite"></p>
+  </section>
+  <div id="leagueSummary" class="summary" aria-live="polite"></div>
+  <p class="league-note" data-league-only="epl championship" hidden>Standings are reconstructed from results and exclude administrative points deductions.</p>
+</div>
+<div class="dashboard-section">
+  <div class="section-heading"><h2>How the season unfolded</h2></div>
+  <section class="card matchweek-trends"><div class="cardhead"><h3>Matchweek trends</h3><label>Trend chart metric <select id="leagueMetric"><option value="churn">Rank churn</option><option value="pointsSD">Points standard deviation</option><option value="spread">First-to-last spread</option><option value="topGap">1st–4th gap</option><option value="bottomGap" data-bottom-gap-label>17th–18th gap</option></select></label></div><p id="leagueTrendNote"></p><div class="trend-extremes" id="trendExtremes"></div><div id="leagueChart"></div><div class="trend-control"><label for="trendWeek">Inspect matchweek</label><input type="range" id="trendWeek" min="0" step="1"><output id="trendValue" for="trendWeek" aria-live="polite"></output></div>
+    <details class="insight-details"><summary>View matchweek snapshots and averages</summary>
+      <p>Each row is the table after that round. Averages use the displayed snapshots. Matchweek 1 has no rank churn and starts cumulative rank swing at zero. Cumulative swing is the total movement per club up to each round.</p>
+      <div class="table" tabindex="0" role="region" aria-label="Matchweek snapshots and averages">
+        <table class="snapshot-table" aria-label="Matchweek snapshots and averages">
+          <thead><tr><th scope="col">Matchweek</th><th scope="col">Rank churn</th><th scope="col">Cumulative rank swing</th><th scope="col">Points SD</th><th scope="col">First–last</th><th scope="col">1st–4th gap</th><th scope="col" data-bottom-gap-label>17th–18th gap</th></tr></thead>
+          <tbody id="snapshotRows"></tbody><tfoot id="snapshotAverage"></tfoot>
+        </table>
+      </div>
+    </details></section>
+  <section class="card" aria-labelledby="raceTitle">
+    <div class="cardhead"><h3 id="raceTitle">How open was the run-in?</h3><label>Race <select id="raceType"><option value="title">Title</option><option value="promotion" hidden>Automatic promotion</option><option value="relegation">Relegation</option></select></label></div>
+    <p id="raceStory" aria-live="polite"></p>
+    <div id="raceSummary" class="zone-grid"></div>
+    <details class="insight-details"><summary>Show gap trend and season comparison</summary>
+      <div class="insight-grid">
+        <div><h4>Points gap by matchweek</h4><div id="raceChart"></div></div>
+        <div><h4>Where did clubs move?</h4><p id="raceZones"></p><p>Average places moved per club per transition, grouped by starting rank in the top, middle or bottom third of the table.</p></div>
+      </div>
+      <div class="table" tabindex="0" role="region" aria-label="Run-in comparison across seasons"><table aria-label="Run-in comparison across seasons"><thead><tr><th scope="col">Season</th><th scope="col">Matchweeks</th><th scope="col">Avg churn</th><th scope="col">Avg gap (pts)</th><th scope="col">Within 3 pts</th><th scope="col">Clubs crossing in</th><th scope="col">Last gap (pts)</th></tr></thead><tbody id="raceComparison"></tbody></table></div>
+    </details>
+  </section>
+</div>
+<div class="dashboard-section">
+  <div class="section-heading"><h2>Inside the selected matchweek</h2></div>
+  <div class="insight-grid">
+    <section class="card insight-card" aria-labelledby="moversTitle">
+      <h3 id="moversTitle">Matchweek movers</h3>
+      <p class="insight-narrative" id="moversStory" aria-live="polite"></p>
+      <details class="insight-details">
+        <summary>See biggest rises and drops</summary>
+        <div class="table" tabindex="0" role="region" aria-label="Biggest matchweek rises and drops">
+          <table aria-labelledby="moversTitle"><thead><tr><th scope="col">Club</th><th scope="col">Rank</th><th scope="col">Move</th><th scope="col">Result</th><th scope="col">Gap to 1st</th></tr></thead><tbody id="moversRows"></tbody></table>
+        </div>
+      </details>
+    </section>
+    <section class="card insight-card" aria-labelledby="tightnessTitle">
+      <h3 id="tightnessTitle">Table tightness</h3>
+      <p class="insight-narrative" id="tightnessStory" aria-live="polite"></p>
+      <div class="zone-grid" id="tightnessZones"></div>
+    </section>
+  </div>
+</div>
+<div class="dashboard-section">
+  <div class="section-heading"><h2>Season history and match records</h2></div>
+  <section class="card"><h3 id="seasonComparisonTitle">Season comparison</h3><p id="leagueTakeaway"></p><details class="insight-details"><summary>See season comparison table</summary><div class="table" tabindex="0" role="region" aria-labelledby="seasonComparisonTitle"><table><thead><tr><th scope="col">Season</th><th scope="col">Clubs</th><th scope="col">Weeks</th><th scope="col" data-metric="churn">Avg churn</th><th scope="col" data-metric="leagueSwing">Avg total swing</th><th scope="col" data-metric="pointsSD">Points SD</th><th scope="col" data-metric="spread">1st–last</th><th scope="col" data-metric="topGap">1st–4th</th><th scope="col" data-metric="bottomGap" data-bottom-gap-label>17th–18th</th><th scope="col" data-metric="leaders">Unique leaders</th><th scope="col" data-metric="bottom">Bottom-three clubs</th><th scope="col" data-metric="upset">Upset rate</th></tr></thead><tbody id="leagueComparison"></tbody></table></div></details></section>
+  <details class="card history-card"><summary><span id="resultsTitle">Match results</span><span class="history-action"><span class="history-expand">Show results</span><span class="history-collapse">Hide results</span></span></summary>
+    <div class="cardhead results-controls"><p>Final scores for the focus season.</p><label>Matchweek <select id="resultsRound"><option value="all">All matchweeks</option></select></label><label>Month <select id="resultsMonth"></select></label><label>Home club <select id="resultsHome"></select></label><label>Away club <select id="resultsAway"></select></label></div>
+    <div class="table"><table class="league-results-table" aria-labelledby="resultsTitle"><thead><tr><th scope="col">Matchweek</th><th scope="col" data-match-date>Date</th><th scope="col" class="result-club">Home</th><th scope="col">Score</th><th scope="col" class="result-club">Away</th></tr></thead><tbody id="leagueResults"></tbody></table></div>
+  </details>
+</div>
+</section>
+<section id="clubPanel" role="tabpanel" aria-labelledby="clubTab" hidden>
+<div class="control-panel"><h2>Club view controls</h2><div class="controls"><label><span>Time view <small>Switches charts and tables</small></span> <select id="mode"><option value="round">By matchweek</option><option value="season">Across seasons</option></select></label><label id="seasonLabel"><span>Season <small>Sets the matchweek dataset</small></span> <select id="season"></select></label><label><span>Focus club <small>Highlights charts and sets club history</small></span><span class="crest-select"><span id="focusCrest" aria-hidden="true"></span><select id="club"></select></span></label><label><span>Form window <small>Changes rolling form PPG only</small></span> <select id="window"><option value="5">Last 5 matches</option><option value="10">Last 10 matches</option></select></label></div></div>
+<div class="dashboard-section">
+  <section class="season-brief" aria-labelledby="clubBriefTitle">
+    <h2 id="clubBriefTitle">Club at a glance</h2>
+    <p id="clubBrief" aria-live="polite"></p>
+  </section>
+  <section id="summary" class="summary" aria-live="polite"></section>
+</div>
+<div class="dashboard-section">
+  <div class="section-heading"><h2>How the club’s season unfolded</h2></div>
+  <div class="charts"><section class="card"><h3>Position trajectory</h3><p>Rank 1 is at the top. The selected club is highlighted. Other clubs are shown in grey.</p><div id="bump"></div></section><section class="card"><div class="cardhead"><h3>Points gap</h3><label>Points-gap benchmark <select id="benchmark" aria-label="Points gap benchmark"><option value="leader">To first place</option><option value="drop">Above relegation line</option></select></label></div><p id="gapNote"></p><div id="gap"></div></section></div>
+  <div class="insight-grid">
+  <section class="card insight-card" aria-labelledby="phaseTitle">
+    <h3 id="phaseTitle">Volatility by season phase</h3>
+    <p class="insight-narrative" id="phaseStory"></p>
+    <details class="insight-details"><summary>See phase comparison</summary>
+      <div class="table" tabindex="0" role="region" aria-labelledby="phaseTitle"><table aria-labelledby="phaseTitle"><thead><tr><th scope="col">Phase</th><th scope="col">Rounds</th><th scope="col">Club</th><th scope="col" id="phaseLeagueLabel">League avg</th><th scope="col">Points earned</th></tr></thead><tbody id="phaseRows"></tbody></table></div>
+    </details>
+  </section>
+  <section class="card insight-card" aria-labelledby="xpTitle">
+    <h3 id="xpTitle">Actual vs. estimated points</h3>
+    <p class="insight-narrative" id="xpStory"></p>
+    <div id="xpBreakdown"></div>
+  </section>
+</div>
+</div>
+<div class="dashboard-section">
+  <div class="section-heading"><h2>How the club compares</h2></div>
+  <div class="standings-overview">
+<section class="card"><h3 id="standingsTitle">Full standings</h3><p>Median xG per match uses available team xG. Coverage is shown as matches with xG / games played.</p><div id="standingsLegend" class="standings-legend" aria-label="Standings highlights"></div><div class="table" tabindex="0" role="region" aria-labelledby="standingsTitle"><table class="standings-table" aria-labelledby="standingsTitle"><thead><tr><th scope="col">Rank</th><th scope="col" class="standings-club">Club</th><th scope="col">Games</th><th scope="col">Wins</th><th scope="col">Draws</th><th scope="col">Losses</th><th scope="col">Goals for</th><th scope="col">Goals against</th><th scope="col">GD</th><th scope="col" data-metric="medianXg">Median xG</th><th scope="col">xG coverage</th><th scope="col">Points</th></tr></thead><tbody id="fullStandings"></tbody></table></div></section>
+<div class="standings-side">
+  <div id="volatilityLeaders" class="volatility-pair" aria-label="Club volatility leaders"></div>
+  <section class="card" aria-labelledby="xgLeadersTitle"><h3 id="xgLeadersTitle">xG leaders and coverage</h3><p id="xgLeadersStory"></p>
+    <details class="insight-details" id="xgLeadersDetails" open><summary>See xG by club</summary><div class="table" role="region" tabindex="0" aria-labelledby="xgLeadersTitle"><table aria-labelledby="xgLeadersTitle"><thead><tr><th scope="col">Club</th><th scope="col">Peak xG</th><th scope="col">Avg xG</th><th scope="col">Coverage</th></tr></thead><tbody id="xgLeadersRows"></tbody></table></div></details>
+  </section>
+</div>
+</div>
+  <section class="card"><div class="cardhead"><h3>Club volatility</h3><label>Sort club table by <select id="sort"><option value="swing">Total rank swing</option><option value="sd">Rank standard deviation</option><option value="range">Peak-to-trough range</option><option value="rank">Latest rank</option></select></label></div><p>All clubs remain in the table. Select a club to update the focus charts and club history.</p><div class="table"><table><thead><tr><th scope="col">Club</th><th scope="col" data-metric="rank">Rank</th><th scope="col" data-metric="delta">Δ Rank</th><th scope="col" data-metric="points">Points</th><th scope="col" data-metric="gd">GD</th><th scope="col" data-metric="form">Form PPG</th><th scope="col" data-metric="ppg">Season PPG</th><th scope="col" data-metric="estimatedXp">Est. xP</th><th scope="col" data-metric="xp">xP Δ</th><th scope="col" data-metric="swing">Rank swing</th><th scope="col" data-metric="rankSD">Rank SD</th><th scope="col" data-metric="range">Range</th></tr></thead><tbody id="clubs"></tbody></table></div></section>
+</div>
+<div class="dashboard-section">
+  <div class="section-heading"><h2>Club results and history</h2></div>
+  <section class="card club-results" aria-labelledby="clubResultsTitle">
+  <div class="cardhead"><h3 id="clubResultsTitle">Recent form and results</h3><button type="button" id="toggleClubResults" aria-controls="clubMatchRows" aria-expanded="false">Show all results</button></div>
+  <div id="clubForm" aria-live="polite"></div>
+  <details class="insight-details venue-form">
+    <summary>Home vs. away form</summary>
+    <p class="insight-narrative" id="venueStory"></p>
+    <div class="table"><table aria-label="Home and away form"><thead><tr><th scope="col">Venue</th><th scope="col">Played</th><th scope="col">PPG</th><th scope="col">Goal diff.</th></tr></thead><tbody id="venueRows"></tbody></table></div>
+  </details>
+  <div class="table"><table aria-labelledby="clubResultsTitle"><thead><tr><th scope="col" data-match-date>Date</th><th scope="col">Matchweek</th><th scope="col" class="opponent-cell">Opponent</th><th scope="col">Venue</th><th scope="col">Score (club first)</th><th scope="col">Result</th><th scope="col">Points</th></tr></thead><tbody id="clubMatchRows"></tbody></table></div>
+</section>
+  <details class="card history-card"><summary><span id="historyTitle">Club history</span><span class="history-action"><span class="history-expand">Show history</span><span class="history-collapse">Hide history</span></span></summary><div class="table"><table><thead><tr><th scope="col">Period</th><th scope="col">Tier</th><th scope="col" data-metric="rank">Rank</th><th scope="col" data-metric="delta">Δ Rank</th><th scope="col" data-metric="points">Points</th><th scope="col" data-metric="gd">GD</th><th scope="col" data-metric="form">Form PPG</th><th scope="col" data-metric="ppg">Season PPG</th></tr></thead><tbody id="history"></tbody></table></div></details>
+</div>
+</section>
+<section id="methodPanel" role="tabpanel" aria-labelledby="methodTab" hidden>
+  <div class="section-heading"><h2>How the metrics are calculated</h2><p>Definitions, comparisons and data coverage for both analysis tabs.</p></div>
+  <div class="method-grid"><section class="card"><h2>Club analysis</h2><ul><li>Matchweek tables use the fixtures assigned to each round, including rescheduled matches. They reconstruct completed rounds and may differ from the live table on the original dates. Rankings use points, goal difference and goals scored. Alphabetical order breaks remaining ties.</li><li>Form PPG divides points from the last 5 or 10 matches by matches played once the full window is available. Season PPG uses all matches in the snapshot. Form orders those matches by kickoff.</li><li>Total rank swing sums absolute changes between consecutive observed periods. Rank SD is the population standard deviation. Range is worst rank minus best rank. Positive Δ Rank means the club climbed.</li><li data-league-only="j1">The relegation benchmark is the highest-ranked automatic relegation place. It uses rank 17 in 2018, 2019, 2021 and 2022, and rank 18 in 2023 and 2024. There was no automatic relegation in 2020. Points level with the line may still leave clubs apart on goal difference.</li><li data-league-only="epl" hidden>The relegation benchmark is 18th place, the highest position in the bottom three.</li><li data-league-only="championship" hidden>The relegation benchmark is 22nd place, the highest position in the bottom three of the 24-club table. The comparison uses the 21st–22nd points gap.</li><li>Estimated expected points use a post-match independent Poisson model with both teams’ xG. Expected points equal 3 × win probability + draw probability. xP differential compares actual and expected points for the same covered matches. Coverage depends on the selected league and season.</li><li>Multi-season history shows top-flight results. Missing seasons break chart lines. The site uses a Supabase data snapshot.</li></ul></section><section class="card"><h2>League volatility</h2><ol>
+    <li><strong>Reconstruct standings.</strong> Use the selected league’s match results from Supabase. Assign results to their scheduled round. Rank by points, goal difference and goals scored, using alphabetical order for remaining ties. Postponements can change the historical table seen on the actual date.</li>
+    <li><strong>Measure movement.</strong> For each transition, divide total absolute rank movement by the number of clubs. Matchweek 1 establishes the baseline. Average churn is in places per club per transition. The season volatility index averages clubs’ cumulative rank swings. Use average churn and a common cutoff when comparing seasons of different lengths.</li>
+    <li><strong>Measure compression.</strong> Use population SD of points across all clubs, plus first-to-last, 1st–4th and <span data-bottom-gap-label>17th–18th gap</span> metrics. The comparison table uses the selected cutoff. The bottom gap uses fixed ranks within each league. The bottom-three tracker always counts the last three positions.</li>
+    <li><strong>Track turnover.</strong> Count distinct clubs that led or occupied a bottom-three spot in at least one snapshot. For upsets, reconstruct standings immediately before each actual kickoff. Exclude matches where either club has yet to play or both clubs are tied on points, goal difference and goals scored. Divide lower-ranked wins by all eligible matches, including draws. This is rank-based because pre-match odds are unavailable.</li>
+  </ol><p>Rank churn measures realized movement. Points gaps measure how close the standings are. Upsets measure results relative to pre-match rank.</p></section></div>
+  <section class="card"><h2>Dashboard insights</h2><ul>
+    <li>The run-in starts at the first of the final third of scheduled rounds, rounded up. The cutoff can limit how much of this period is shown. Race gaps compare first with second for the title, second with third for Championship automatic promotion, or the last safe club with the first automatic relegation place. A gap of three points or fewer counts as close.</li>
+    <li>Crossings count clubs entering first place, automatic promotion places or automatic relegation places between consecutive run-in snapshots. A club can count again if it leaves and re-enters. Churn uses the same transitions, excluding the first snapshot. Clubs are grouped by their previous rank into three nearly equal bands.</li>
+    <li>Standings colors identify the score-based champion, the configured automatic relegation zone, and recorded UEFA entry competitions for Premier League clubs. A club can have multiple labels. UEFA spots can come from cups and may differ from a rank-based allocation. See <a href="https://www.premierleague.com/en/news/4320202/european-places-which-clubs-qualify-for-which-uefa-competitions">Premier League qualification</a> and <a href="https://www.uefa.com/uefaconferenceleague/news/029c-1e9b3252cf3a-cb67cb4e8e4e-1000--conference-league-league-phase-fixtures-by-team/">UEFA’s 2025/26 Conference League results</a>.</li>
+    <li>xG averages and peaks use only fixtures with team xG. Coverage is the number of matches with team xG divided by games played. Team rankings by average xG can be sensitive to partial coverage.</li>
+    <li>Matchweek movers compare the selected round with the previous snapshot. Result scores are shown from each club’s perspective. The gap to first is measured in points before and after the round.</li>
+    <li>Title proximity counts clubs within three points of first, excluding the leader. The relegation zone counts clubs within three points on either side of the automatic relegation line, including the club on the line.</li>
+    <li>Season phases split the available round snapshots into three nearly equal groups. Average movement uses absolute position changes, assigning each transition to the phase of its ending round. The first round has no transition. Phase points equal cumulative points at the end of the phase minus cumulative points before it started.</li>
+    <li>Home and away form split the same recent-match window by venue. PPG uses the number of matches played at each venue. A venue with zero matches has no PPG or goal difference.</li>
+  </ul></section>
+  <section class="card"><h2>Metric glossary</h2><dl id="metricGlossary" class="glossary"></dl></section>
+  <section class="card"><h2>Data and coverage</h2><p data-league-only="j1">2,290 match results from the Supabase snapshot covering 2018–2024. The 2018–2021 results come from the official J.League archive. Median xG is available for some 2024 fixtures. The xP model has paired xG for <span id="xpSeasonCoverage"></span>. Club crests are sourced from API-Sports and the official J.League site.</p>
+  <p data-league-only="epl" hidden>2,660 completed fixtures from <a href="https://github.com/openfootball/football.json">OpenFootball</a>, stored in the Supabase <code>epl_match_import</code> table. The snapshot covers 2018/19–2024/25. Team xG for these fixtures comes from <a href="https://www.xgtables.io/understat-data/">Understat via the xGTables archive</a> and is stored in <code>epl_match_xg</code>. Estimated points use the same Poisson model as J1. xG values come from different providers and models for J1 and EPL. Crests are from <a href="https://www.football-data.org/">football-data.org</a>.</p>
+  <p data-league-only="epl" hidden>Tables are reconstructed from scores. Administrative points deductions and official tiebreakers beyond points, goal difference and goals scored are excluded. Official positions can differ, including in 2023/24.</p>
+  <p data-league-only="championship" hidden>3,864 regular-season results from <a href="https://github.com/openfootball/football.json">OpenFootball</a> are stored in the Supabase <code>championship_match_import</code> table. The snapshot covers 2018/19–2024/25. Play-offs are excluded. Club crests are from ESPN. The feed has no xG, so median xG and estimated points are unavailable.</p>
+  <p data-league-only="championship" hidden>Tables are reconstructed from scores. Administrative points deductions and official tiebreakers beyond points, goal difference and goals scored are excluded, so positions can differ from official tables.</p></section>
+</section>
+<div class="metric-popover" id="metricHelp" popover="auto"></div>
+</div></main>
+<footer class="site-footer"><div class="wrap"><span>Football League Fluctuation Lab</span><a href="?" id="footerLeague">Choose a league</a></div></footer>
+</body></html>
