@@ -65,15 +65,16 @@ function leagueMetrics(year, cutoff=Infinity) {
 function renderMatchweekInsights(year, current, previous) {
   const {table,label}=current;
   const leader=table[0];
-  const challengers=table.slice(1).filter(row=>leader.points-row.points<=3).length;
+  const titleChasers=table.slice(1).filter(row=>leader.points-row.points<=3);
+  const challengers=titleChasers.length;
   const line=table[relegation[year]-1];
-  const aroundLine=line ? table.filter(row=>Math.abs(row.points-line.points)<=3).length : null;
+  const relegationPeers=line ? table.filter(row=>Math.abs(row.points-line.points)<=3) : [];
   $('tightnessStory').textContent='Matchweek '+label+' · '+leader.club+' leads with '+leader.points+
     ' points. '+(challengers
       ? challengers+' other '+(challengers===1?'club is':'clubs are')+' within one win of that points total.'
       : 'The nearest challenger is '+(leader.points-table[1].points)+' points behind.');
   $('tightnessZones').innerHTML=zoneStat('Within 3 pts of leader',challengers)+
-    zoneStat(line?'Within ±3 pts of '+ordinal(line.rank)+' place':'Automatic relegation',line?aroundLine:'None');
+    zoneStat(line?'Within ±3 pts of '+ordinal(line.rank)+' place':'Automatic relegation',line?relegationPeers.length:'None');
 
   const before=new Map(previous?.table.map(row=>[row.club,row]) ?? []);
   const fixtures=new Map();
@@ -82,6 +83,24 @@ function renderMatchweekInsights(year, current, previous) {
     fixtures.set(home,hg+'–'+ag+' vs '+away);
     fixtures.set(away,ag+'–'+hg+' vs '+home);
   }
+  const zoneTable=(title,rows,referencePoints,gapLabel)=>{
+    const body=rows.map(row=>'<tr><td>'+row.rank+'</td><th scope="row"><span class="club-name">'+
+      crest(row.club)+esc(row.club)+'</span></th><td><strong>'+row.points+'</strong></td>'+
+      '<td>'+signed(row.points-referencePoints)+'</td><td>'+[row.wins,row.draws,row.losses].join('–')+'</td>'+
+      '<td>'+esc(fixtures.get(row.club)??'—')+'</td></tr>').join('');
+    return '<div class="tightness-snapshot"><h4>'+title+'</h4>'+
+      '<div class="table" tabindex="0" role="region" aria-label="'+title+'">'+
+      '<table aria-label="'+title+'"><thead><tr><th scope="col">Rank</th><th scope="col">Club</th>'+
+      '<th scope="col">Pts</th><th scope="col">'+gapLabel+'</th><th scope="col" title="Wins, draws, losses">W–D–L</th><th scope="col">Matchweek result</th></tr></thead>'+
+      '<tbody>'+body+'</tbody></table></div></div>';
+  };
+  const safe=line?table[line.rank-2]:null;
+  const nearRelegation=safe&&!relegationPeers.includes(safe)
+    ? [safe,...relegationPeers].sort((a,b)=>a.rank-b.rank) : relegationPeers;
+  $('tightnessStandings').innerHTML=zoneTable('Leader and challengers',
+    [leader,...(challengers?titleChasers:[table[1]])],leader.points,'To leader')+
+    (line?zoneTable('Around the relegation line',nearRelegation,line.points,'To line'):'');
+
   const movements=table.filter(row=>before.has(row.club)).map(row=>{
     const prior=before.get(row.club);
     return {...row,priorRank:prior.rank,move:prior.rank-row.rank,

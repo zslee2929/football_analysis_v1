@@ -322,3 +322,9 @@ body { font-family: system-ui, sans-serif; }
 @media (max-width: 420px) {
   #clubPanel .control-panel .controls { grid-template-columns: minmax(0,1fr); }
 }
+
+.tightness-snapshot { margin-top: 16px; }
+.tightness-snapshot .table { margin-top: 4px; max-height: 20rem; }
+.tightness-snapshot th[scope="row"], .tightness-snapshot th:nth-child(2),
+.tightness-snapshot th:last-child, .tightness-snapshot td:last-child { text-align: left; }
+.tightness-snapshot th, .tightness-snapshot td { padding: 6px 8px; }
