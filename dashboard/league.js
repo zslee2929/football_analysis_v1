@@ -252,6 +252,105 @@ function renderSnapshotTable(weeks) {
     metrics.map(key=>'<td>'+number(mean(weeks.map(week=>week[key]).filter(value=>value!==null)))+'</td>').join('')+'</tr>';
 }
 
+function compressionTransitions(periods, zone) {
+  const third={top:0,middle:1,bottom:2}[zone];
+  return periods.slice(1).map((next,index)=>{
+    const current=periods[index];
+    const start=Math.ceil(current.table.length*third/3);
+    const end=Math.ceil(current.table.length*(third+1)/3);
+    const group=current.table.slice(start,end);
+    const after=new Map(next.table.map(row=>[row.club,row]));
+    const changes=group.map(row=>({before:row,after:after.get(row.club)}));
+    return {current,next,changes,
+      gap:mean(group.slice(1).map((row,i)=>group[i].points-row.points)),
+      movement:mean(changes.map(({before,after})=>Math.abs(before.rank-after.rank)))};
+  });
+}
+
+function renderCompression(year, periods) {
+  const selector=$('compressionRound');
+  $('compressionRace').querySelector('[value="promotion"]').hidden=leagueKey!=='championship';
+  const rows=compressionTransitions(periods,$('compressionZone').value);
+  const former=Number(selector.value);
+  selector.innerHTML=rows.map((row,i)=>'<option value="'+i+'">MW '+row.current.label+
+    ' → '+row.next.label+'</option>').join('');
+  selector.disabled=!rows.length;
+  const plot=$('compressionPlot');
+  $('compressionSummary').textContent='';
+  if(!rows.length) {
+    plot.textContent='Select a cutoff of Matchweek 2 or later to compare two snapshots.';
+    for(const id of ['compressionStory','compressionCrossings','compressionClubs']) $(id).textContent='';
+    return;
+  }
+
+  const left=48,right=598,top=18,bottom=210;
+  const maxX=Math.max(1,...rows.map(row=>row.gap));
+  const maxY=Math.max(1,...rows.map(row=>row.movement));
+  const x=value=>left+(right-left)*value/maxX;
+  const y=value=>bottom-(bottom-top)*value/maxY;
+  const ticks=Array.from({length:5},(_,i)=>i/4);
+  plot.innerHTML='<svg viewBox="0 0 640 270" role="group" aria-label="Starting points gap versus next-round movement">'+
+    ticks.map(t=>'<path d="M'+left+' '+y(maxY*t)+'H'+right+'" stroke="var(--chart-grid)"/>'+
+      '<text x="39" y="'+(y(maxY*t)+4)+'" text-anchor="end">'+number(maxY*t)+'</text>'+
+      '<text x="'+x(maxX*t)+'" y="232" text-anchor="middle">'+number(maxX*t)+'</text>').join('')+
+    '<text x="323" y="254" text-anchor="middle">Starting average points gap</text>'+
+    '<text transform="translate(12 115) rotate(-90)" text-anchor="middle">Places moved per club</text>'+
+    rows.map((row,i)=>'<circle tabindex="0" role="button" data-point="'+i+'" cx="'+x(row.gap)+
+      '" cy="'+y(row.movement)+'" r="5" aria-label="Matchweek '+row.current.label+' to '+row.next.label+
+      ', gap '+number(row.gap)+', movement '+number(row.movement)+'"></circle>').join('')+'</svg>';
+
+  const tighter=rows.filter(row=>row.gap<=1);
+  const wider=rows.filter(row=>row.gap>1);
+  $('compressionSummary').textContent=tighter.length&&wider.length
+    ? 'Starting gaps of 1 point or less: '+number(mean(tighter.map(row=>row.movement)))+
+      ' places moved per club ('+tighter.length+' transitions). Wider gaps: '+
+      number(mean(wider.map(row=>row.movement)))+' ('+wider.length+' transitions).'
+    : rows.length+' transitions shown. There are no observations in one of the two gap groups for this selection.';
+
+  const points=[...plot.querySelectorAll('[data-point]')];
+  const season=leagueCache.get(year).periods;
+  const race=$('compressionRace').value;
+  const cut=relegation[year];
+  const boundary=race==='title'?1:race==='promotion'?2:cut;
+  const inside=rank=>race==='relegation'?rank>=boundary:rank<=boundary;
+  const select=index=>{
+    selector.value=String(index);
+    const {current,next,changes,gap,movement}=rows[index];
+    points.forEach((point,i)=>point.setAttribute('aria-pressed',String(i===index)));
+    $('compressionStory').textContent='MW '+current.label+' → '+next.label+' · Starting gap '+number(gap)+
+      ' points · Average movement '+number(movement)+' places.';
+    const past=new Map(current.table.map(row=>[row.club,row.rank]));
+    const crossed=boundary?next.table.filter(row=>inside(row.rank)!==inside(past.get(row.club))):[];
+    $('compressionCrossings').textContent=boundary
+      ? crossed.length?raceNames[race][0].toUpperCase()+raceNames[race].slice(1)+' crossings: '+crossed.map(row=>{
+        const enters=inside(row.rank);
+        const lasting=season.filter(period=>period.label>next.label).every(period=>
+          inside(period.table.find(club=>club.club===row.club).rank)===enters);
+        return row.club+' '+(enters?'entered':'left')+(lasting?' (held through season end)':'');
+      }).join('; ')+'.':'No club crossed the '+raceNames[race]+' line.'
+      : 'This season had no automatic relegation line.';
+    const results=new Map();
+    for(const [seasonYear,week,,home,away,hg,ag] of MATCHES) {
+      if(seasonYear!==year||week!==next.label||hg==null||ag==null)continue;
+      results.set(home,hg+'–'+ag+' vs '+away);
+      results.set(away,ag+'–'+hg+' vs '+home);
+    }
+    $('compressionClubs').innerHTML=changes.map(({before,after})=>'<tr><th scope="row">'+
+      esc(before.club)+'</th><td>'+before.rank+' → '+after.rank+'</td><td>'+before.points+' → '+
+      after.points+'</td><td>'+esc(results.get(before.club)??'—')+'</td></tr>').join('');
+  };
+  selector.onchange=()=>select(Number(selector.value));
+  points.forEach((point,i)=>{
+    point.addEventListener('click',()=>select(i));
+    point.addEventListener('keydown',event=>{
+      if(event.key==='Enter'||event.key===' ') { event.preventDefault();select(i); }
+    });
+  });
+  const standout=rows.reduce((best,row,i)=>row.movement>rows[best].movement?i:best,0);
+  select(selector.dataset.context===year+'/'+$('compressionZone').value&&former<rows.length?former:standout);
+  selector.dataset.context=year+'/'+$('compressionZone').value;
+}
+
 function renderLeague() {
   const year=Number($('leagueSeason').value);
   const selector=$('leagueCutoff');
@@ -269,6 +368,7 @@ function renderLeague() {
   renderRunIn(selected.year,cutoff);
   const {weeks,last,leaders,bottom}=selected;
   const snapshots=leagueCache.get(selected.year).periods.slice(0,weeks.length);
+  renderCompression(selected.year,snapshots);
   const current=snapshots.at(-1);
   renderMatchweekInsights(selected.year,current,snapshots.at(-2));
   const [leader,runnerUp]=current.table;
@@ -361,6 +461,9 @@ if(typeof document!=='undefined' && hasSelectedLeague) {
     $('leagueSeason').value=String(seasons.at(-1));
     $('leagueCutoff').value='full';
     $('raceType').value='title';
+    $('compressionRace').value='title';
+    $('compressionZone').value='middle';
+    delete $('compressionRound').dataset.context;
     $('leagueMetric').value='churn';
     delete $('trendWeek').dataset.week;
     for(const id of ['resultsRound','resultsMonth','resultsHome','resultsAway']) $(id).value='';
@@ -370,5 +473,5 @@ if(typeof document!=='undefined' && hasSelectedLeague) {
   });
   $('leagueSeason').addEventListener('change',renderLeagueResults);
   renderLeagueResults();
-  for(const id of ['leagueSeason','leagueCutoff','leagueMetric','raceType']) $(id).addEventListener('change',renderLeague);
+  for(const id of ['leagueSeason','leagueCutoff','leagueMetric','raceType','compressionZone','compressionRace']) $(id).addEventListener('change',renderLeague);
 }
