@@ -6,9 +6,17 @@
 </div></header>
 <main id="main" class="wrap" tabindex="-1">
 <section id="leaguePicker" class="intro league-landing" aria-labelledby="leaguePickerTitle">
-  <div class="hero">
-    <h1 id="leaguePickerTitle">How football tables move</h1>
-    <p>Explore how standings change over a season, which races stay close, and where individual clubs gain or lose ground.</p>
+  <div class="hero landing-hero">
+    <div>
+      <h1 id="leaguePickerTitle">How football tables move</h1>
+      <p>Explore how standings change over a season, which races stay close, and where individual clubs gain or lose ground.</p>
+    </div>
+    <div class="pitch-scene" aria-hidden="true">
+      <div class="pitch-board">
+        <div class="pitch-lines"><span></span></div>
+      </div>
+      <img class="pitch-ball" src="football.svg" alt="" width="56" height="56">
+    </div>
   </div>
   <h2 class="landing-title">Choose a league</h2>
   <div class="league-picker-grid">
@@ -24,7 +32,7 @@
 </div></section>
 <nav class="tabs" role="tablist" aria-label="Analysis view"><button id="leagueTab" role="tab" aria-controls="leaguePanel" aria-selected="true">League overview</button><button id="clubTab" role="tab" aria-controls="clubPanel" aria-selected="false" tabindex="-1">Club analysis</button><button id="methodTab" role="tab" aria-controls="methodPanel" aria-selected="false" tabindex="-1">Methodology</button></nav>
 <section id="leaguePanel" role="tabpanel" aria-labelledby="leagueTab">
-  <div class="control-panel"><h2>League view controls</h2><div class="controls"><label><span>Focus season <small>Sets the overview, charts and match results</small></span><select id="leagueSeason"></select></label><label><span>Matchweek cutoff <small>Snapshots, trends and season comparisons through this round</small></span><select id="leagueCutoff"><option value="full">All matchweek snapshots</option></select></label></div></div>
+  <div class="control-panel"><div class="control-heading"><h2>League view controls</h2><button class="reset-filters" type="button" id="resetLeagueFilters">Reset filters</button></div><div class="controls"><label><span>Focus season <small>Sets the overview, charts and match results</small></span><select id="leagueSeason"></select></label><label><span>Matchweek cutoff <small>Snapshots, trends and season comparisons through this round</small></span><select id="leagueCutoff"><option value="full">All matchweek snapshots</option></select></label></div><p class="sr-only" id="leagueFilterFeedback" role="status"></p></div>
 <div class="dashboard-section">
   <section class="season-brief" aria-labelledby="seasonBriefTitle">
     <h2 id="seasonBriefTitle">Season at a glance</h2>
@@ -88,7 +96,7 @@
 </div>
 </section>
 <section id="clubPanel" role="tabpanel" aria-labelledby="clubTab" hidden>
-<div class="control-panel"><h2>Club view controls</h2><div class="controls"><label><span>Time view <small>Switches charts and tables</small></span> <select id="mode"><option value="round">By matchweek</option><option value="season">Across seasons</option></select></label><label id="seasonLabel"><span>Season <small>Sets the matchweek dataset</small></span> <select id="season"></select></label><label><span>Focus club <small>Highlights charts and sets club history</small></span><span class="crest-select"><span id="focusCrest" aria-hidden="true"></span><select id="club"></select></span></label><label><span>Form window <small>Changes rolling form PPG only</small></span> <select id="window"><option value="5">Last 5 matches</option><option value="10">Last 10 matches</option></select></label></div></div>
+<div class="control-panel"><div class="control-heading"><h2>Club view controls</h2><button class="reset-filters" type="button" id="resetClubFilters">Reset filters</button></div><div class="controls"><label><span>Time view <small>Switches charts and tables</small></span> <select id="mode"><option value="round">By matchweek</option><option value="season">Across seasons</option></select></label><label id="seasonLabel"><span>Season <small>Sets the matchweek dataset</small></span> <select id="season"></select></label><label><span>Focus club <small>Highlights charts and sets club history</small></span><span class="crest-select"><span id="focusCrest" aria-hidden="true"></span><select id="club"></select></span></label><label><span>Form window <small>Changes rolling form PPG only</small></span> <select id="window"><option value="5">Last 5 matches</option><option value="10">Last 10 matches</option></select></label></div><p class="sr-only" id="clubFilterFeedback" role="status"></p></div>
 <div class="dashboard-section">
   <section class="season-brief" aria-labelledby="clubBriefTitle">
     <h2 id="clubBriefTitle">Club at a glance</h2>

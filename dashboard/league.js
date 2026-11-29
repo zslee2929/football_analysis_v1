@@ -338,6 +338,17 @@ if(typeof document!=='undefined' && hasSelectedLeague) {
     $('club').focus();
   });
   for(const id of ['resultsRound','resultsMonth','resultsHome','resultsAway']) $(id).addEventListener('change',renderLeagueResults);
+  $('resetLeagueFilters').addEventListener('click',()=>{
+    $('leagueSeason').value=String(seasons.at(-1));
+    $('leagueCutoff').value='full';
+    $('raceType').value='title';
+    $('leagueMetric').value='churn';
+    delete $('trendWeek').dataset.week;
+    for(const id of ['resultsRound','resultsMonth','resultsHome','resultsAway']) $(id).value='';
+    renderLeague();
+    renderLeagueResults();
+    $('leagueFilterFeedback').textContent='League filters reset to the latest season and all matchweeks.';
+  });
   $('leagueSeason').addEventListener('change',renderLeagueResults);
   renderLeagueResults();
   for(const id of ['leagueSeason','leagueCutoff','leagueMetric','raceType']) $(id).addEventListener('change',renderLeague);

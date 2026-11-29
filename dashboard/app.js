@@ -463,6 +463,17 @@ if (typeof document !== 'undefined' && hasSelectedLeague) {
     $(id).value=String(seasons.at(-1));
   }
   for(const id of ['mode','season','club','window','benchmark','sort']) $(id).addEventListener('change',render);
+  $('resetClubFilters').addEventListener('click',()=>{
+    $('mode').value='round';
+    $('season').value=String(seasons.at(-1));
+    $('club').value=league.defaultClub;
+    $('window').value='5';
+    $('benchmark').value='leader';
+    $('sort').value='swing';
+    showAllClubResults=false;
+    render();
+    $('clubFilterFeedback').textContent='Club filters reset to the latest season and default club.';
+  });
   $('toggleClubResults').addEventListener('click',()=>{
     showAllClubResults=!showAllClubResults;
     render();
