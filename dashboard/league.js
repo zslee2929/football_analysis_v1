@@ -267,10 +267,21 @@ function compressionTransitions(periods, zone) {
   });
 }
 
+const compressionScales = new Map(['top','middle','bottom'].map(zone=>{
+  const rows=[...leagueCache.values()].flatMap(({periods})=>compressionTransitions(periods,zone));
+  const ticksFor=key=>{
+    const max=Math.max(1,...rows.map(row=>row[key]));
+    const step=chartAxisStep(max);
+    return Array.from({length:Math.ceil(max/step)+1},(_,i)=>i*step);
+  };
+  return [zone,{gapTicks:ticksFor('gap'),movementTicks:ticksFor('movement')}];
+}));
+
 function renderCompression(year, periods) {
   const selector=$('compressionRound');
   $('compressionRace').querySelector('[value="promotion"]').hidden=leagueKey!=='championship';
-  const rows=compressionTransitions(periods,$('compressionZone').value);
+  const zone=$('compressionZone').value;
+  const rows=compressionTransitions(periods,zone);
   const former=Number(selector.value);
   selector.innerHTML=rows.map((row,i)=>'<option value="'+i+'">MW '+row.current.label+
     ' → '+row.next.label+'</option>').join('');
@@ -283,21 +294,21 @@ function renderCompression(year, periods) {
     return;
   }
 
-  const left=48,right=598,top=18,bottom=210;
-  const maxX=Math.max(1,...rows.map(row=>row.gap));
-  const maxY=Math.max(1,...rows.map(row=>row.movement));
-  const x=value=>left+(right-left)*value/maxX;
-  const y=value=>bottom-(bottom-top)*value/maxY;
-  const ticks=Array.from({length:5},(_,i)=>i/4);
+  const left=54,right=598,top=18,bottom=210;
+  const {gapTicks,movementTicks}=compressionScales.get(zone);
+  const x=value=>left+(right-left)*value/gapTicks.at(-1);
+  const y=value=>bottom-(bottom-top)*value/movementTicks.at(-1);
+  const tickLabel=value=>String(Number(value.toPrecision(8)));
   plot.innerHTML='<svg viewBox="0 0 640 270" role="group" aria-label="Starting points gap versus next-round movement">'+
-    ticks.map(t=>'<path d="M'+left+' '+y(maxY*t)+'H'+right+'" stroke="var(--chart-grid)"/>'+
-      '<text x="39" y="'+(y(maxY*t)+4)+'" text-anchor="end">'+number(maxY*t)+'</text>'+
-      '<text x="'+x(maxX*t)+'" y="232" text-anchor="middle">'+number(maxX*t)+'</text>').join('')+
-    '<text x="323" y="254" text-anchor="middle">Starting average points gap</text>'+
+    movementTicks.map(value=>'<path d="M'+left+' '+y(value)+'H'+right+'" stroke="var(--chart-grid)"/>'+
+      '<text x="44" y="'+(y(value)+4)+'" text-anchor="end">'+tickLabel(value)+'</text>').join('')+
+    gapTicks.map(value=>'<text x="'+x(value)+'" y="232" text-anchor="middle">'+tickLabel(value)+'</text>').join('')+
+    '<text x="326" y="254" text-anchor="middle">Starting average points gap</text>'+
     '<text transform="translate(12 115) rotate(-90)" text-anchor="middle">Places moved per club</text>'+
     rows.map((row,i)=>'<circle tabindex="0" role="button" data-point="'+i+'" cx="'+x(row.gap)+
       '" cy="'+y(row.movement)+'" r="5" aria-label="Matchweek '+row.current.label+' to '+row.next.label+
-      ', gap '+number(row.gap)+', movement '+number(row.movement)+'"></circle>').join('')+'</svg>';
+      ', gap '+number(row.gap)+', movement '+number(row.movement)+'"></circle>').join('')+
+    '</svg><div class="compression-tooltip" role="tooltip" hidden></div>';
 
   const tighter=rows.filter(row=>row.gap<=1);
   const wider=rows.filter(row=>row.gap>1);
@@ -340,15 +351,31 @@ function renderCompression(year, periods) {
       after.points+'</td><td>'+esc(results.get(before.club)??'—')+'</td></tr>').join('');
   };
   selector.onchange=()=>select(Number(selector.value));
+  const tooltip=plot.querySelector('.compression-tooltip');
   points.forEach((point,i)=>{
+    const row=rows[i];
+    const showTooltip=()=>{
+      tooltip.innerHTML='<strong>MW '+row.current.label+' → '+row.next.label+'</strong>'+
+        '<span>Starting gap: '+number(row.gap)+' pts</span>'+
+        '<span>Movement: '+number(row.movement)+' places per club</span>';
+      tooltip.style.left='clamp(7.5rem, '+(x(row.gap)/640*100)+'%, calc(100% - 7.5rem))';
+      tooltip.style.top=(y(row.movement)/270*100)+'%';
+      tooltip.classList.toggle('below',y(row.movement)<94);
+      tooltip.hidden=false;
+    };
+    const hideTooltip=()=>{ tooltip.hidden=true; };
+    point.addEventListener('pointerenter',showTooltip);
+    point.addEventListener('pointerleave',hideTooltip);
+    point.addEventListener('focus',showTooltip);
+    point.addEventListener('blur',hideTooltip);
     point.addEventListener('click',()=>select(i));
     point.addEventListener('keydown',event=>{
       if(event.key==='Enter'||event.key===' ') { event.preventDefault();select(i); }
     });
   });
   const standout=rows.reduce((best,row,i)=>row.movement>rows[best].movement?i:best,0);
-  select(selector.dataset.context===year+'/'+$('compressionZone').value&&former<rows.length?former:standout);
-  selector.dataset.context=year+'/'+$('compressionZone').value;
+  select(selector.dataset.context===year+'/'+zone&&former<rows.length?former:standout);
+  selector.dataset.context=year+'/'+zone;
 }
 
 function renderLeague() {

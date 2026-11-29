@@ -334,3 +334,14 @@ body { font-family: system-ui, sans-serif; }
 #compressionPlot circle:focus-visible { outline: none; stroke: #111; stroke-width: 3; }
 .compression-detail { min-width: 0; }
 .compression-detail th:last-child, .compression-detail td:last-child { text-align: left; }
+
+#compressionPlot { position: relative; }
+.compression-tooltip {
+  position: absolute; z-index: 2; width: 14rem; max-width: 100%;
+  padding: 8px 12px; border: 1px solid var(--edge); border-radius: 8px;
+  background: var(--panel); color: var(--ink); font-size: .82rem;
+  box-shadow: 0 4px 12px #4a4a4a30; pointer-events: none;
+  transform: translate(-50%, calc(-100% - 8px));
+}
+.compression-tooltip.below { transform: translate(-50%, 8px); }
+.compression-tooltip span { display: block; }
