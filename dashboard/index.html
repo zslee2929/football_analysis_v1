@@ -73,7 +73,23 @@
     </div>
     <p>Each dot compares the average points gap between adjacent clubs with how far those same clubs moved in the next round. For each starting group, both axes use the same scale across seasons in the league.</p>
     <div class="insight-grid">
-      <div><div id="compressionPlot"></div><p id="compressionSummary" aria-live="polite"></p></div>
+      <div>
+        <details class="compression-axis-settings">
+          <summary>Axis settings</summary>
+          <form id="compressionAxisForm">
+            <div class="controls">
+              <label>X-axis max (points) <input type="number" id="compressionXMax" min="0.01" step="any"></label>
+              <label>Y-axis max (places) <input type="number" id="compressionYMax" min="0.01" step="any"></label>
+              <button type="submit">Apply</button>
+              <button type="button" id="compressionAxisAuto">Reset to Auto</button>
+            </div>
+            <p>Leave either maximum blank to use its shared season scale.</p>
+          </form>
+        </details>
+        <div id="compressionPlot"></div>
+        <p id="compressionRangeNote" role="status"></p>
+        <p id="compressionSummary" aria-live="polite"></p>
+      </div>
       <div class="compression-detail"><div class="controls">
         <label>Inspect transition <select id="compressionRound"></select></label>
         <label>Race <select id="compressionRace"><option value="title">Title</option><option value="promotion" hidden>Automatic promotion</option><option value="relegation">Relegation</option></select></label>

@@ -277,6 +277,14 @@ const compressionScales = new Map(['top','middle','bottom'].map(zone=>{
   return [zone,{gapTicks:ticksFor('gap'),movementTicks:ticksFor('movement')}];
 }));
 
+let compressionAxisLimits={x:null,y:null};
+
+function resetCompressionAxes() {
+  compressionAxisLimits={x:null,y:null};
+  $('compressionXMax').value='';
+  $('compressionYMax').value='';
+}
+
 function renderCompression(year, periods) {
   const selector=$('compressionRound');
   $('compressionRace').querySelector('[value="promotion"]').hidden=leagueKey!=='championship';
@@ -288,6 +296,7 @@ function renderCompression(year, periods) {
   selector.disabled=!rows.length;
   const plot=$('compressionPlot');
   $('compressionSummary').textContent='';
+  $('compressionRangeNote').textContent='';
   if(!rows.length) {
     plot.textContent='Select a cutoff of Matchweek 2 or later to compare two snapshots.';
     for(const id of ['compressionStory','compressionCrossings','compressionClubs']) $(id).textContent='';
@@ -295,7 +304,17 @@ function renderCompression(year, periods) {
   }
 
   const left=54,right=598,top=18,bottom=210;
-  const {gapTicks,movementTicks}=compressionScales.get(zone);
+  const auto=compressionScales.get(zone);
+  $('compressionXMax').placeholder=String(auto.gapTicks.at(-1));
+  $('compressionYMax').placeholder=String(auto.movementTicks.at(-1));
+  const customTicks=max=>Array.from({length:6},(_,i)=>max*(i/5));
+  const gapTicks=compressionAxisLimits.x===null?auto.gapTicks:customTicks(compressionAxisLimits.x);
+  const movementTicks=compressionAxisLimits.y===null?auto.movementTicks:customTicks(compressionAxisLimits.y);
+  const visible=rows.map((row,index)=>({row,index})).filter(({row})=>
+    row.gap<=gapTicks.at(-1)&&row.movement<=movementTicks.at(-1));
+  const hidden=rows.length-visible.length;
+  if(hidden) $('compressionRangeNote').textContent=hidden+' of '+rows.length+
+    ' transitions fall outside the axis limits. All transitions still count in the averages and are available in the round picker.';
   const x=value=>left+(right-left)*value/gapTicks.at(-1);
   const y=value=>bottom-(bottom-top)*value/movementTicks.at(-1);
   const tickLabel=value=>String(Number(value.toPrecision(8)));
@@ -305,7 +324,7 @@ function renderCompression(year, periods) {
     gapTicks.map(value=>'<text x="'+x(value)+'" y="232" text-anchor="middle">'+tickLabel(value)+'</text>').join('')+
     '<text x="326" y="254" text-anchor="middle">Starting average points gap</text>'+
     '<text transform="translate(12 115) rotate(-90)" text-anchor="middle">Places moved per club</text>'+
-    rows.map((row,i)=>'<circle tabindex="0" role="button" data-point="'+i+'" cx="'+x(row.gap)+
+    visible.map(({row,index})=>'<circle tabindex="0" role="button" data-point="'+index+'" cx="'+x(row.gap)+
       '" cy="'+y(row.movement)+'" r="5" aria-label="Matchweek '+row.current.label+' to '+row.next.label+
       ', gap '+number(row.gap)+', movement '+number(row.movement)+'"></circle>').join('')+
     '</svg><div class="compression-tooltip" role="tooltip" hidden></div>';
@@ -327,7 +346,7 @@ function renderCompression(year, periods) {
   const select=index=>{
     selector.value=String(index);
     const {current,next,changes,gap,movement}=rows[index];
-    points.forEach((point,i)=>point.setAttribute('aria-pressed',String(i===index)));
+    points.forEach(point=>point.setAttribute('aria-pressed',String(Number(point.dataset.point)===index)));
     $('compressionStory').textContent='MW '+current.label+' → '+next.label+' · Starting gap '+number(gap)+
       ' points · Average movement '+number(movement)+' places.';
     const past=new Map(current.table.map(row=>[row.club,row.rank]));
@@ -352,7 +371,8 @@ function renderCompression(year, periods) {
   };
   selector.onchange=()=>select(Number(selector.value));
   const tooltip=plot.querySelector('.compression-tooltip');
-  points.forEach((point,i)=>{
+  points.forEach(point=>{
+    const i=Number(point.dataset.point);
     const row=rows[i];
     const showTooltip=()=>{
       tooltip.innerHTML='<strong>MW '+row.current.label+' → '+row.next.label+'</strong>'+
@@ -484,7 +504,21 @@ if(typeof document!=='undefined' && hasSelectedLeague) {
     $('club').focus();
   });
   for(const id of ['resultsRound','resultsMonth','resultsHome','resultsAway']) $(id).addEventListener('change',renderLeagueResults);
+  $('compressionAxisForm').addEventListener('submit',event=>{
+    event.preventDefault();
+    const limit=id=>{
+      const value=Number($(id).value);
+      return Number.isFinite(value)&&value>0?value:null;
+    };
+    compressionAxisLimits={x:limit('compressionXMax'),y:limit('compressionYMax')};
+    renderLeague();
+  });
+  $('compressionAxisAuto').addEventListener('click',()=>{
+    resetCompressionAxes();
+    renderLeague();
+  });
   $('resetLeagueFilters').addEventListener('click',()=>{
+    resetCompressionAxes();
     $('leagueSeason').value=String(seasons.at(-1));
     $('leagueCutoff').value='full';
     $('raceType').value='title';

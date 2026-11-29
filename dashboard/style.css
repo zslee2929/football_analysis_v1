@@ -345,3 +345,9 @@ body { font-family: system-ui, sans-serif; }
 }
 .compression-tooltip.below { transform: translate(-50%, 8px); }
 .compression-tooltip span { display: block; }
+
+.compression-axis-settings { margin-bottom: 8px; }
+.compression-axis-settings .controls { margin: 8px 0; }
+.compression-axis-settings input { width: 7em; padding: 6px 8px; font: inherit; color: var(--ink); border: 1px solid var(--edge); border-radius: 6px; }
+.compression-axis-settings p, #compressionRangeNote { font-size: .85rem; }
+#compressionRangeNote:empty { display: none; }
