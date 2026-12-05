@@ -368,3 +368,13 @@ body { font-family: system-ui, sans-serif; }
 @media (min-width: 801px) and (max-width: 1199px) {
   #clubPanel #summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+#mainPages button[aria-pressed=true]{background:var(--ink,#4a4a4a);color:white}
+.main-season{display:flex;align-items:center;gap:.75rem;margin:1rem 0}
+.overview-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1rem;align-items:start}
+.overview-layout h2,#playersPage h2{margin-top:0}
+.overview-layout .club-name{border:0;background:transparent;text-align:left;color:inherit;cursor:pointer}
+.round-result{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.65rem;padding:.65rem 0;border-bottom:1px solid #cbcbcb}
+.round-result span:last-child{text-align:right}
+.scorer-summary{margin-top:1rem}
+@media(max-width:800px){.overview-layout{grid-template-columns:minmax(0,1fr)}}

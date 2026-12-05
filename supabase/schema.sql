@@ -162,4 +162,6 @@ alter table public.imported_match_xg enable row level security;
 revoke all on public.imported_match_xg from anon, authenticated;
 grant select, insert, update on public.imported_match_xg to service_role;
 
+create table if not exists public.league_scoring_snapshots (league text not null, season integer not null, source_url text not null, source_timestamp timestamptz not null, leaders jsonb not null check(jsonb_typeof(leaders)='array'), primary key(league,season)); alter table public.league_scoring_snapshots enable row level security; revoke all on public.league_scoring_snapshots from public,anon,authenticated; grant select,insert,update on public.league_scoring_snapshots to service_role;
+
 commit;
