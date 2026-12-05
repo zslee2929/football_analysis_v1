@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
       let note=notes[rank];
       if(!note && league.relegation[year] && rank>=league.relegation[year]) note='Relegation';
       if(note) labels.push(note.replace(/^Relegated$/i,'Relegation'));
-      return labels.map(t=>'<small class="zone-tag">'+esc(t)+'</small>').join('');
+      return labels;
     }
     function form(club) {
       return games.filter(r=>r[3]===club||r[4]===club).slice(-5).map(r=>{
@@ -35,9 +35,19 @@ document.addEventListener('DOMContentLoaded', () => {
         return '<span class="form-mark form-'+result+'" tabindex="0" title="'+esc(label)+'" aria-label="'+esc(result+' '+label)+'">'+result+'</span>';
       }).join('');
     }
-    $('positionKey').textContent='Last five league matches, oldest first. Position labels are season reference places. Cup results and qualification rules can change European entry.';
-    $('overviewRows').innerHTML = period.table.map(row =>
-      '<tr><td>'+row.rank+'</td><td><button class="club-name" data-focus="'+esc(row.club)+'">'+crest(row.club)+esc(row.club)+'</button>'+position(row.rank)+'</td><td>'+[row.form.length,row.wins,row.draws,row.losses,row.gf,row.ga,signed(row.gd),number(median(row.xg))].join('</td><td>')+'</td><td><strong>'+row.points+'</strong></td><td>'+form(row.club)+'</td></tr>').join('');
+    const colors = ['#986c08','#315999','#a24910','#47754a','#885092','#ad3839','#467674','#686868'];
+    function color(label) {
+      const rules = [/^(champion|leader)$/i,/champions league/i,/europa league/i,/conference/i,/playoff/i,/relegat/i,/promotion/i];
+      const index = rules.findIndex(rule => rule.test(label));
+      return colors[index < 0 ? 7 : index];
+    }
+    const labels = [...new Set(period.table.flatMap(row => position(row.rank)))];
+    $('positionKey').innerHTML = labels.map(label => '<span class="rank-key"><i style="background:'+color(label)+'"></i>'+esc(label)+'</span>').join(' ')+' · Season reference places · Last five, oldest first';
+    $('overviewRows').innerHTML = period.table.map(row => {
+      const zones=position(row.rank), title=esc(zones.join(' · '));
+      const bars=zones.map(label=>'<i style="background:'+color(label)+'"></i>').join('');
+      return '<tr><td title="'+title+'"><span class="rank-cell"><span class="rank-bars">'+bars+'</span>'+row.rank+'<span class="rank-sr"> '+title+'</span></span></td><td><button class="club-name" data-focus="'+esc(row.club)+'">'+crest(row.club)+esc(row.club)+'</button></td><td>'+[row.form.length,row.wins,row.draws,row.losses,row.gf,row.ga,signed(row.gd),number(median(row.xg))].join('</td><td>')+'</td><td><strong>'+row.points+'</strong></td><td>'+form(row.club)+'</td></tr>';
+    }).join('');
     $('roundHeading').textContent = 'Matchweek '+week.value+' results';
     $('roundScores').innerHTML = MATCHES.filter(r => r[0]===year && r[1]===period.label && r[5]!=null && r[6]!=null)
       .map(r => '<div class="round-result"><span>'+esc(r[3])+'</span><b>'+r[5]+'–'+r[6]+'</b><span>'+esc(r[4])+'</span></div>').join('');
@@ -49,17 +59,39 @@ document.addEventListener('DOMContentLoaded', () => {
     week.value = String(periods.at(-1).label);
     showWeek();
     const record = SCORER_SNAPSHOTS.find(r=>r.league===leagueKey && r.season===year);
+    const profiles=year===2026 && typeof PLAYER_PROFILES!=='undefined' ? Object.values(PLAYER_PROFILES[leagueKey]??{}) : [];
+    const panel=$('playerProfile');
+    panel.hidden=true;
+    function playerLink(name,club,id) {
+      const player=profiles.find(p=>String(p.id)===String(id)) ?? profiles.find(p=>p.name===name && p.club===club);
+      return player ? '<button class="profile-link" data-player="'+esc(player.id)+'">'+esc(name)+'</button>' : esc(name);
+    }
+    function openProfile(event) {
+      const button=event.target.closest('[data-player]');
+      if(!button) return;
+      const p=profiles.find(p=>String(p.id)===button.dataset.player);
+      if(!p) return;
+      page('players');
+      const date=details.as_of;
+      const age=p.dob ? Number(date.slice(0,4))-Number(p.dob.slice(0,4))-Number(date.slice(5)<p.dob.slice(5)) : null;
+      const rate=n=>p.minutes>0 && n!=null ? (90*n/p.minutes).toFixed(2) : null;
+      const fields=[['Age',age],['Minutes',p.minutes],['xG',p.xg?.toFixed(2)],['xA',p.xa?.toFixed(2)],['Goals / 90',rate(p.totalGoals)],['Assists / 90',rate(p.goalAssists)],['Last market estimate',p.valuation ? p.valuation+' · '+p.valueDate : 'Unavailable']];
+      panel.innerHTML='<h3>'+esc(p.name)+'</h3><p>'+(p.logo?'<img width="20" height="20" alt="" src="'+esc(p.logo)+'"> ':'')+esc(p.club)+' · '+esc(seasonLabel(year))+' · '+esc(date)+'</p><dl>'+fields.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(String(v??'—'))+'</dd></div>').join('')+'</dl><small>League totals · ESPN'+(p.xg!=null?' · Expected goals and assists from Fantasy Premier League':'')+(p.valuation?' · Valuation from Transfermarkt':'')+' · — means unavailable</small>';
+      panel.hidden=false;
+      panel.focus();
+    }
+    for(const id of ['scorerPreview','assistPreview','scorerList']) $(id).onclick=openProfile;
     function scorerTable(limit) {
       if (!record) return '<p>Scorer totals are unavailable for '+esc(seasonLabel(year))+'.</p>';
       return '<p>Season totals · '+esc(seasonLabel(year))+' · ESPN · '+esc(record.source_timestamp.slice(0,10))+'</p><div class="table"><table><thead><tr><th>Player</th><th>Club</th><th>Goals</th></tr></thead><tbody>'+
-        record.leaders.slice(0,limit).map(([,player,club,goals])=>'<tr><td>'+esc(player)+'</td><td>'+esc(club??'—')+'</td><td><strong>'+goals+'</strong></td></tr>').join('')+'</tbody></table></div>';
+        record.leaders.slice(0,limit).map(([id,player,club,goals])=>'<tr><td>'+playerLink(player,club,id)+'</td><td>'+esc(club??'—')+'</td><td><strong>'+goals+'</strong></td></tr>').join('')+'</tbody></table></div>';
     }
     $('scorerPreview').innerHTML = scorerTable(3);
     const details=year===2026?PLAYER_DETAILS[leagueKey]:null;
     function assists(limit) {
       if(!details) return '<p>Assist totals unavailable for this season.</p>';
       return '<p>Season totals · ESPN · '+esc(details.as_of)+'</p><div class="table"><table><thead><tr><th>Player</th><th>Club</th><th>Assists</th></tr></thead><tbody>'+
-        details.assists.slice(0,limit).map(([name,club,count])=>'<tr><td>'+esc(name)+'</td><td>'+esc(club??'—')+'</td><td><strong>'+count+'</strong></td></tr>').join('')+'</tbody></table></div>';
+        details.assists.slice(0,limit).map(([name,club,count])=>'<tr><td>'+playerLink(name,club)+'</td><td>'+esc(club??'—')+'</td><td><strong>'+count+'</strong></td></tr>').join('')+'</tbody></table></div>';
     }
     function ageCard(label,p) {
       const asOf=details.as_of;
