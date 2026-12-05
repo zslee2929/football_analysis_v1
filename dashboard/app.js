@@ -15,8 +15,8 @@ if (isJ1) {
   for (const [home,away,week,club,value] of MATCH_XG) {
     xgByMatch.set(xgKey(2024,week,home,away,club),Number(value));
   }
-} else if (leagueKey==='epl') {
-  for (const [year,week,home,away,homeXg,awayXg] of EPL_MATCH_XG) {
+} else {
+  for (const [year,week,home,away,homeXg,awayXg] of (league.xg??[])) {
     xgByMatch.set(xgKey(year,week,home,away,home),homeXg);
     xgByMatch.set(xgKey(year,week,home,away,away),awayXg);
   }

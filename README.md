@@ -1,6 +1,6 @@
 # Football League Fluctuation Lab
 
-Football League Fluctuation Lab is a dashboard for standings, rank movement, form and expected goals across J1 League, the Premier League and the EFL Championship.
+Football League Fluctuation Lab is a dashboard for standings, rank movement, form and expected goals across J1 League, the Premier League, the EFL Championship, La Liga, Bundesliga, Serie A and Ligue 1.
 
 | Component | Files or service |
 | --- | --- |
@@ -16,7 +16,7 @@ Run this from the repository root with Python 3:
 python3 -m http.server 8000 --directory dashboard
 ```
 
-Open [http://localhost:8000](http://localhost:8000) and choose a league. The bundled data is sufficient to run the dashboard without API credentials. J1 spans 2018–2024, and the English leagues span 2018/19–2024/25. Match data, where available, is bundled as JavaScript. See the **Methodology** tab for sources and xG coverage.
+Open [http://localhost:8000](http://localhost:8000) and choose a league. The bundled data is sufficient to run the dashboard without API credentials. J1 spans 2018–2024, and the European leagues span 2018/19–2024/25. Match data, where available, is bundled as JavaScript. See the **Methodology** tab for sources and xG coverage.
 
 ## Run or deploy the backend
 
@@ -47,4 +47,4 @@ The dashboard is a snapshot. New rows in Supabase appear after the dashboard's d
 2. Commit the Sites change, then run `scripts/sync-dashboard.sh /path/to/sites-source-checkout` from this repository. This copies only the committed `dist/` tree. For a GitHub-first change, update the equivalent files in the Sites source before publishing.
 3. Review the Git diff, commit the dashboard update, and push to GitHub. Publish the corresponding Sites version to update the live dashboard.
 
-The dashboard in this repository was copied from Sites commit `063469251c5f31a004cde670d87e5c10f1ea420c`.
+The dashboard in this repository was copied from Sites commit `8c37458c02ff1bb4814c7664ff09507546dfb480`.

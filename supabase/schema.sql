@@ -69,4 +69,83 @@ revoke all on public.j1_match_import, public.epl_match_import,
 grant select, insert, update on public.j1_match_import, public.epl_match_import,
     public.championship_match_import, public.epl_match_xg to service_role;
 
+create table if not exists public.la_liga_match_import (
+    season integer not null,
+    matchweek smallint not null check (matchweek between 1 and 38),
+    match_date date not null,
+    kickoff_at timestamptz,
+    home_team text not null,
+    away_team text not null check (home_team <> away_team),
+    home_goals smallint not null check (home_goals >= 0),
+    away_goals smallint not null check (away_goals >= 0),
+    source_url text not null,
+    primary key (season, home_team, away_team)
+);
+alter table public.la_liga_match_import enable row level security;
+revoke all on public.la_liga_match_import from anon, authenticated;
+grant select, insert, update on public.la_liga_match_import to service_role;
+
+create table if not exists public.bundesliga_match_import (
+    season integer not null,
+    matchweek smallint not null check (matchweek between 1 and 38),
+    match_date date not null,
+    kickoff_at timestamptz,
+    home_team text not null,
+    away_team text not null check (home_team <> away_team),
+    home_goals smallint not null check (home_goals >= 0),
+    away_goals smallint not null check (away_goals >= 0),
+    source_url text not null,
+    primary key (season, home_team, away_team)
+);
+alter table public.bundesliga_match_import enable row level security;
+revoke all on public.bundesliga_match_import from anon, authenticated;
+grant select, insert, update on public.bundesliga_match_import to service_role;
+
+create table if not exists public.serie_a_match_import (
+    season integer not null,
+    matchweek smallint not null check (matchweek between 1 and 38),
+    match_date date not null,
+    kickoff_at timestamptz,
+    home_team text not null,
+    away_team text not null check (home_team <> away_team),
+    home_goals smallint not null check (home_goals >= 0),
+    away_goals smallint not null check (away_goals >= 0),
+    source_url text not null,
+    primary key (season, home_team, away_team)
+);
+alter table public.serie_a_match_import enable row level security;
+revoke all on public.serie_a_match_import from anon, authenticated;
+grant select, insert, update on public.serie_a_match_import to service_role;
+
+create table if not exists public.ligue_1_match_import (
+    season integer not null,
+    matchweek smallint not null check (matchweek between 1 and 38),
+    match_date date not null,
+    kickoff_at timestamptz,
+    home_team text not null,
+    away_team text not null check (home_team <> away_team),
+    home_goals smallint not null check (home_goals >= 0),
+    away_goals smallint not null check (away_goals >= 0),
+    source_url text not null,
+    primary key (season, home_team, away_team)
+);
+alter table public.ligue_1_match_import enable row level security;
+revoke all on public.ligue_1_match_import from anon, authenticated;
+grant select, insert, update on public.ligue_1_match_import to service_role;
+
+create table if not exists public.europe_match_xg (
+    league text not null check (league in ('la_liga', 'bundesliga', 'serie_a', 'ligue_1')),
+    season integer not null,
+    home_team text not null,
+    away_team text not null check (home_team <> away_team),
+    understat_id integer not null unique,
+    home_xg numeric not null check (home_xg >= 0 and home_xg < 'Infinity'::numeric),
+    away_xg numeric not null check (away_xg >= 0 and away_xg < 'Infinity'::numeric),
+    source_url text not null,
+    primary key (league, season, home_team, away_team)
+);
+alter table public.europe_match_xg enable row level security;
+revoke all on public.europe_match_xg from anon, authenticated;
+grant select, insert, update on public.europe_match_xg to service_role;
+
 commit;
