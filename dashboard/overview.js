@@ -74,24 +74,35 @@ document.addEventListener('DOMContentLoaded', () => {
       page('players');
       const date=details.as_of;
       const age=p.dob ? Number(date.slice(0,4))-Number(p.dob.slice(0,4))-Number(date.slice(5)<p.dob.slice(5)) : null;
-      const rate=n=>p.minutes>0 && n!=null ? (90*n/p.minutes).toFixed(2) : null;
-      const fields=[['Age',age],['Minutes',p.minutes],['xG',p.xg?.toFixed(2)],['xA',p.xa?.toFixed(2)],['Goals / 90',rate(p.totalGoals)],['Assists / 90',rate(p.goalAssists)],['Last market estimate',p.valuation ? p.valuation+' · '+p.valueDate : 'Unavailable']];
+      const fields=[['Position',p.position],['Age',age],['Minutes',p.minutes],['Last market estimate',p.valuation ? p.valuation+' · '+p.valueDate : 'Unavailable']];
       panel.innerHTML='<h3>'+esc(p.name)+'</h3><p>'+(p.logo?'<img width="20" height="20" alt="" src="'+esc(p.logo)+'"> ':'')+esc(p.club)+' · '+esc(seasonLabel(year))+' · '+esc(date)+'</p><dl>'+fields.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(String(v??'—'))+'</dd></div>').join('')+'</dl><small>League totals · ESPN'+(p.xg!=null?' · Expected goals and assists from Fantasy Premier League':'')+(p.valuation?' · Valuation from Transfermarkt':'')+' · — means unavailable</small>';
       panel.hidden=false;
       panel.focus();
     }
     for(const id of ['scorerPreview','assistPreview','scorerList']) $(id).onclick=openProfile;
+    function statHeaders(limit) {
+      if(limit<=3) return '';
+      return ['G/90','A/90','xG','xA','G · last 5','A · last 5'].map(t=>'<th scope="col">'+t+'</th>').join('');
+    }
+    function statCells(limit,name,club,id) {
+      if(limit<=3) return '';
+      const p=profiles.find(p=>String(p.id)===String(id) || (p.name===name && p.club===club));
+      const recent=p && RECENT_PLAYER_FORM[leagueKey]?.[p.id];
+      const rate=n=>p?.minutes>0 && n!=null ? (90*n/p.minutes).toFixed(2) : null;
+      const values=[rate(p?.totalGoals),rate(p?.goalAssists),p?.xg?.toFixed(2),p?.xa?.toFixed(2),recent?.[0],recent?.[1]];
+      return values.map((value,i)=>'<td'+(i>=4 && recent?' title="'+esc(recent[2])+' · last five league appearances"':'')+'>'+esc(value??'—')+'</td>').join('');
+    }
     function scorerTable(limit) {
       if (!record) return '<p>Scorer totals are unavailable for '+esc(seasonLabel(year))+'.</p>';
-      return '<p>Season totals · '+esc(seasonLabel(year))+' · ESPN · '+esc(record.source_timestamp.slice(0,10))+'</p><div class="table"><table><thead><tr><th>Player</th><th>Club</th><th>Goals</th></tr></thead><tbody>'+
-        record.leaders.slice(0,limit).map(([id,player,club,goals])=>'<tr><td>'+playerLink(player,club,id)+'</td><td>'+esc(club??'—')+'</td><td><strong>'+goals+'</strong></td></tr>').join('')+'</tbody></table></div>';
+      return '<p>Season totals · '+esc(seasonLabel(year))+' · ESPN · '+esc(record.source_timestamp.slice(0,10))+'</p><div class="table"><table><thead><tr><th>Player</th><th>Club</th><th>Goals</th>'+statHeaders(limit)+'</tr></thead><tbody>'+
+        record.leaders.slice(0,limit).map(([id,player,club,goals])=>'<tr><td>'+playerLink(player,club,id)+'</td><td>'+esc(club??'—')+'</td><td><strong>'+goals+'</strong></td>'+statCells(limit,player,club,id)+'</tr>').join('')+'</tbody></table></div>';
     }
     $('scorerPreview').innerHTML = scorerTable(3);
     const details=year===2026?PLAYER_DETAILS[leagueKey]:null;
     function assists(limit) {
       if(!details) return '<p>Assist totals unavailable for this season.</p>';
-      return '<p>Season totals · ESPN · '+esc(details.as_of)+'</p><div class="table"><table><thead><tr><th>Player</th><th>Club</th><th>Assists</th></tr></thead><tbody>'+
-        details.assists.slice(0,limit).map(([name,club,count])=>'<tr><td>'+playerLink(name,club)+'</td><td>'+esc(club??'—')+'</td><td><strong>'+count+'</strong></td></tr>').join('')+'</tbody></table></div>';
+      return '<p>Season totals · ESPN · '+esc(details.as_of)+'</p><div class="table"><table><thead><tr><th>Player</th><th>Club</th><th>Assists</th>'+statHeaders(limit)+'</tr></thead><tbody>'+
+        details.assists.slice(0,limit).map(([name,club,count])=>'<tr><td>'+playerLink(name,club)+'</td><td>'+esc(club??'—')+'</td><td><strong>'+count+'</strong></td>'+statCells(limit,name,club)+'</tr>').join('')+'</tbody></table></div>';
     }
     function ageCard(label,p) {
       const asOf=details.as_of;
