@@ -49,4 +49,4 @@ The dashboard is a snapshot. New rows in Supabase appear after the dashboard's d
 2. Commit the Sites change, then run `scripts/sync-dashboard.sh /path/to/sites-source-checkout` from this repository. This copies only the committed `dist/` tree. For a GitHub-first change, update the equivalent files in the Sites source before publishing.
 3. Review the Git diff, commit the dashboard update, and push to GitHub. Publish the corresponding Sites version to update the live dashboard.
 
-The dashboard in this repository was copied from Sites commit `e69398d5852bc1825ed7ce8d6ca54255b43762fe`.
+The dashboard in this repository was copied from Sites commit `5fb7f23d464f22b383a345c8b08ab03c9068616b`.
