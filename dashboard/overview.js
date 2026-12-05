@@ -82,15 +82,15 @@ document.addEventListener('DOMContentLoaded', () => {
     for(const id of ['scorerPreview','assistPreview','scorerList']) $(id).onclick=openProfile;
     function statHeaders(limit) {
       if(limit<=3) return '';
-      return ['G/90','A/90','xG','xA','G · last 5','A · last 5'].map(t=>'<th scope="col">'+t+'</th>').join('');
+      return ['G/90','A/90','xG','xA','G+A · last 5'].map(t=>'<th scope="col">'+t+'</th>').join('');
     }
     function statCells(limit,name,club,id) {
       if(limit<=3) return '';
       const p=profiles.find(p=>String(p.id)===String(id) || (p.name===name && p.club===club));
       const recent=p && RECENT_PLAYER_FORM[leagueKey]?.[p.id];
       const rate=n=>p?.minutes>0 && n!=null ? (90*n/p.minutes).toFixed(2) : null;
-      const values=[rate(p?.totalGoals),rate(p?.goalAssists),p?.xg?.toFixed(2),p?.xa?.toFixed(2),recent?.[0],recent?.[1]];
-      return values.map((value,i)=>'<td'+(i>=4 && recent?' title="'+esc(recent[2])+' · last five league appearances"':'')+'>'+esc(value??'—')+'</td>').join('');
+      const values=[rate(p?.totalGoals),rate(p?.goalAssists),p?.xg?.toFixed(2),p?.xa?.toFixed(2),recent ? recent[0]+recent[1] : null];
+      return values.map((value,i)=>'<td'+(i>=4 && recent?' title="'+recent[0]+' goals + '+recent[1]+' assists · '+esc(recent[2])+' · last five league appearances"':'')+'>'+esc(value??'—')+'</td>').join('');
     }
     function scorerTable(limit) {
       if (!record) return '<p>Scorer totals are unavailable for '+esc(seasonLabel(year))+'.</p>';
