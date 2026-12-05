@@ -351,3 +351,20 @@ body { font-family: system-ui, sans-serif; }
 .compression-axis-settings input { width: 7em; padding: 6px 8px; font: inherit; color: var(--ink); border: 1px solid var(--edge); border-radius: 6px; }
 .compression-axis-settings p, #compressionRangeNote { font-size: .85rem; }
 #compressionRangeNote:empty { display: none; }
+
+.turning-timeline, #turningForm { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; }
+.turning-timeline { list-style: none; padding: 0; }
+#leaguePanel .turning-timeline li { margin: 0; }
+.turning-timeline button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+#turningRows th { text-align: left; }
+.turning-scenario { margin-top: 16px; }
+#turningForm label { align-items: start; flex-direction: column; gap: 4px; }
+#turningForm input { width: 6rem; border: 1px solid var(--edge); border-radius: 6px; padding: 8px; font: inherit; }
+#turningForm select { max-width: min(100%, 16rem); }
+
+@media (min-width: 1200px) {
+  #clubPanel #summary { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+@media (min-width: 801px) and (max-width: 1199px) {
+  #clubPanel #summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

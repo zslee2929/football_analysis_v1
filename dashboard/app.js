@@ -66,6 +66,9 @@ function median(values) {
   return sorted.length%2 ? sorted[middle] : (sorted[middle-1]+sorted[middle])/2;
 }
 
+const compareStandings = (a,b) =>
+  b.points-a.points || b.gd-a.gd || b.gf-a.gf || a.club.localeCompare(b.club);
+
 function standings(year, windowSize) {
   const fixtures = MATCHES.filter(match => match[0] === year);
   if (!isJ1) fixtures.sort((a,b)=>Date.parse(a[2])-Date.parse(b[2]));
@@ -99,8 +102,7 @@ function standings(year, windowSize) {
       ...club, gd:club.gf-club.ga, ppg:club.points/club.form.length,
       recent:club.form.length < windowSize ? null :
         club.form.slice(-windowSize).reduce((a,b) => a+b,0)/windowSize
-    })).sort((a,b) => b.points-a.points || b.gd-a.gd || b.gf-a.gf ||
-      a.club.localeCompare(b.club)).map((club,i) => ({...club,rank:i+1}));
+    })).sort(compareStandings).map((club,i) => ({...club,rank:i+1}));
     return {label:round,year,table};
   });
 }
@@ -381,9 +383,16 @@ function render() {
     number(latest.recent)+' points over its last '+windowSize+' matches.');
   renderClubResults(name,latest.year,bySeason?Infinity:latest.label,windowSize);
   renderClubInsights(name,latest.year,bySeason?standings(latest.year,windowSize):periods,latest);
+  const rankedSnapshots=selected.filter(Boolean);
+  const best=rankedSnapshots.reduce((a,b)=>b.rank<a.rank?b:a);
+  const lowest=rankedSnapshots.reduce((a,b)=>b.rank>a.rank?b:a);
+  const rankWithPeriod=row=>ordinal(row.rank)+'<small class="xp-coverage">'+
+    (bySeason?esc(row.label):'Matchweek '+row.label)+'</small>';
   $('summary').innerHTML=[
     metricCard('rank','Rank · '+latest.label,latest.rank),
     metricCard('delta','Rank change',signed(delta(latest,latestIndex,selected))),
+    metricCard('bestRank','Best rank',rankWithPeriod(best)),
+    metricCard('lowestRank','Lowest rank',rankWithPeriod(lowest)),
     metricCard('form','Rolling form PPG',number(latest.recent)),
     metricCard('ppg','Season PPG',number(latest.ppg)),
     metricCard('xp','xP differential',xpDifference(latest)+(latest.xpGames ?

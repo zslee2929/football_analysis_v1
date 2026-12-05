@@ -53,6 +53,10 @@
         </table>
       </div>
     </details></section>
+
+</div>
+<div class="dashboard-section">
+  <div class="section-heading"><h2>Which race changed?</h2></div>
   <section class="card" aria-labelledby="raceTitle">
     <div class="cardhead"><h3 id="raceTitle">How open was the run-in?</h3><label>Race <select id="raceType"><option value="title">Title</option><option value="promotion" hidden>Automatic promotion</option><option value="relegation">Relegation</option></select></label></div>
     <p id="raceStory" aria-live="polite"></p>
@@ -65,8 +69,33 @@
       <div class="table" tabindex="0" role="region" aria-label="Run-in comparison across seasons"><table aria-label="Run-in comparison across seasons"><thead><tr><th scope="col">Season</th><th scope="col">Matchweeks</th><th scope="col">Avg churn</th><th scope="col">Avg gap (pts)</th><th scope="col">Within 3 pts</th><th scope="col">Clubs crossing in</th><th scope="col">Last gap (pts)</th></tr></thead><tbody id="raceComparison"></tbody></table></div>
     </details>
   </section>
+  <section class="card" aria-labelledby="turningTitle">
+    <h3 id="turningTitle">Race turning points</h3>
+    <p id="turningSummary"></p>
+    <div id="turningDetails" hidden>
+      <ol id="turningTimeline" class="turning-timeline" aria-label="Run-in rounds with crossings"></ol>
+      <p id="turningStory" aria-live="polite"></p>
+      <div class="table" tabindex="0" role="region" aria-label="Turning point standings and results">
+        <table aria-label="Turning point standings and results">
+          <thead><tr><th scope="col">Rank</th><th scope="col">Club</th><th scope="col">Points</th><th scope="col">Goal difference</th><th scope="col">Matchweek result</th><th scope="col">Race position</th></tr></thead>
+          <tbody id="turningRows"></tbody>
+        </table>
+      </div>
+      <div class="turning-scenario">
+        <h4>Would a different score have changed the crossing?</h4>
+        <form id="turningForm">
+          <label>Club <select id="turningClub"></select></label>
+          <label id="turningClubGoalsLabel">Club goals <input id="turningClubGoals" type="number" min="0" max="99" step="1" required></label>
+          <label>Opponent goals <input id="turningOpponentGoals" type="number" min="0" max="99" step="1" required></label>
+          <button type="submit">Test score</button>
+        </form>
+        <p id="turningScenario" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
 </div>
 <div class="dashboard-section">
+  <div class="section-heading"><h2>How tightness relates to movement</h2></div>
   <section class="card" aria-labelledby="compressionTitle">
     <div class="cardhead"><h3 id="compressionTitle">Does a tighter table move more?</h3>
       <label>Starting positions <select id="compressionZone"><option value="middle">Middle third</option><option value="top">Top third</option><option value="bottom">Bottom third</option></select></label>
@@ -204,6 +233,7 @@
     <li>Crossings count clubs entering first place, automatic promotion places or automatic relegation places between consecutive run-in snapshots. A club can count again if it leaves and re-enters. Churn uses the same transitions, excluding the first snapshot. Clubs are grouped by their previous rank into three nearly equal bands.</li>
     <li>Standings colors identify the score-based champion, the configured automatic relegation zone, and recorded UEFA entry competitions for Premier League clubs. A club can have multiple labels. UEFA spots can come from cups and may differ from a rank-based allocation. See <a href="https://www.premierleague.com/en/news/4320202/european-places-which-clubs-qualify-for-which-uefa-competitions">Premier League qualification</a> and <a href="https://www.uefa.com/uefaconferenceleague/news/029c-1e9b3252cf3a-cb67cb4e8e4e-1000--conference-league-league-phase-fixtures-by-team/">UEFA’s 2025/26 Conference League results</a>.</li>
     <li>xG averages and peaks use only fixtures with team xG. Coverage is the number of matches with team xG divided by games played. Team rankings by average xG can be sensitive to partial coverage.</li>
+    <li>Race turning points use the same final-third transitions as the run-in summary. A crossing is lasting if the club stays on its new side of the line through the final stored snapshot. The score test changes one fixture for both clubs, holds the other results fixed, and recalculates the standings for that round. Later rounds are outside the scenario.</li>
     <li>The starting-gap scatter groups clubs by their rank in the first snapshot and follows those same clubs in the next snapshot, even if they leave their starting third. Each dot shows the mean points gap between adjacent clubs in the group and the mean absolute rank change. Crossings are flagged as lasting if the club stays on its new side of the line through the final available season snapshot. These are reconstructed matchweek tables.</li>
     <li>Matchweek movers compare the selected round with the previous snapshot. Result scores are shown from each club’s perspective. The gap to first is measured in points before and after the round.</li>
     <li>Title proximity counts clubs within three points of first, excluding the leader. The relegation zone counts clubs within three points on either side of the automatic relegation line, including the club on the line.</li>

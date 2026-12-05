@@ -2,6 +2,8 @@
 
 const definitions = {
   rank:['Rank','The club’s position in the standings at the end of the selected period.'],
+  bestRank:['Best rank','Highest position the club reached in the displayed matchweek snapshots or season finishes. The card shows the first time it reached that position.'],
+  lowestRank:['Lowest rank','Lowest position the club reached in the displayed matchweek snapshots or season finishes. The card shows the first time it reached that position.'],
   delta:['Rank change','Previous rank minus current rank. A positive value means the club climbed.'],
   medianXg:['Median xG','The middle expected-goals value across matches with available team xG. For an even number of matches, average the two middle values. A dash means xG is unavailable.'],
   points:['Points','Three points for a win, one for a draw, and zero for a loss.'],

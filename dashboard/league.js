@@ -155,12 +155,139 @@ function runInMetrics(year, cutoff, race) {
     crossings:gaps.length>1?crossings:null, finalGap:gaps.at(-1)??null};
 }
 
+function raceCrossings(season, start, cutoff, inside) {
+  return season.slice(1).flatMap((next,index)=>{
+    const previous=season[index];
+    if(previous.label<start||next.label>cutoff) return [];
+    const before=new Map(previous.table.map(row=>[row.club,row]));
+    const crossings=next.table.flatMap(after=>{
+      const prior=before.get(after.club);
+      const entered=inside(after.rank);
+      if(entered===inside(prior.rank)) return [];
+      const lasting=season.slice(index+2).every(period=>
+        inside(period.table.find(row=>row.club===after.club).rank)===entered);
+      return [{before:prior,after,entered,lasting}];
+    });
+    return crossings.length?[{before,next,crossings,previousRound:previous.label}]:[];
+  });
+}
+
+function tableWithChangedScore(table, match, newHome, newAway) {
+  const [,,,home,away,homeGoals,awayGoals]=match;
+  const points=(a,b)=>a>b?3:a===b?1:0;
+  const adjusted=table.map(row=>{
+    if(row.club!==home&&row.club!==away) return row;
+    const host=row.club===home;
+    const [oldFor,oldAgainst,newFor,newAgainst]=host
+      ?[homeGoals,awayGoals,newHome,newAway]:[awayGoals,homeGoals,newAway,newHome];
+    const gf=row.gf-oldFor+newFor, ga=row.ga-oldAgainst+newAgainst;
+    return {...row,gf,ga,gd:gf-ga,points:row.points-points(oldFor,oldAgainst)+points(newFor,newAgainst)};
+  });
+  return adjusted.sort(compareStandings).map((row,i)=>({...row,rank:i+1}));
+}
+
+function renderTurningPoints(year, cutoff, race, start, boundary) {
+  const summary=$('turningSummary'), detail=$('turningDetails');
+  const inside=rank=>race==='relegation'?rank>boundary:rank<=boundary;
+  const season=leagueCache.get(year).periods;
+  const events=Number.isFinite(boundary)?raceCrossings(season,start,cutoff,inside):[];
+  detail.hidden=!events.length;
+  if(!events.length) {
+    summary.textContent=Number.isFinite(boundary)
+      ?'No '+raceNames[race]+' crossings between the displayed run-in snapshots.'
+      :'This season has no automatic relegation line.';
+    return;
+  }
+  const context=year+'/'+race;
+  const timeline=$('turningTimeline');
+  const remembered=timeline.dataset.context===context
+    ?events.find(event=>event.next.label===Number(timeline.dataset.round)):null;
+  const favored=event=>event.crossings.some(c=>c.lasting&&c.entered===(race!=='relegation'));
+  const selected=remembered??events.find(event=>event.next!==season.at(-1)&&favored(event))??
+    events.find(favored)??events.at(-1);
+  const lastingRounds=events.filter(event=>event.crossings.some(c=>c.lasting)).length;
+  summary.textContent=events.length+' run-in '+(events.length===1?'round had':'rounds had')+
+    ' crossings. In '+lastingRounds+', at least one club stayed on its new side through the final stored round.';
+  timeline.dataset.context=context;
+  timeline.innerHTML=events.map(event=>'<li><button type="button" data-round="'+event.next.label+
+    '" aria-pressed="false">MW '+event.next.label+
+    (event.crossings.some(c=>c.lasting)?' · Lasting':'')+'</button></li>').join('');
+
+  const state=race==='title'?'first place':race==='promotion'?'the automatic promotion places':'the automatic relegation zone';
+  const selectEvent=event=>{
+    const {before,next,crossings,previousRound}=event;
+    const fixtures=MATCHES.filter(row=>row[0]===year&&row[1]===next.label&&row[5]!=null&&row[6]!=null);
+    const fixtureFor=club=>fixtures.find(row=>row[3]===club||row[4]===club);
+    const resultFor=club=>{
+      const match=fixtureFor(club);
+      if(!match) return '—';
+      const [,,,home,away,hg,ag]=match;
+      return club===home?hg+'–'+ag+' vs '+away:ag+'–'+hg+' vs '+home;
+    };
+    timeline.dataset.round=String(next.label);
+    timeline.querySelectorAll('button').forEach(button=>
+      button.setAttribute('aria-pressed',String(Number(button.dataset.round)===next.label)));
+    $('turningStory').textContent='MW '+previousRound+' → '+next.label+' · '+crossings.map(({after,entered,lasting})=>
+      after.club+(entered?' entered ':' left ')+state+(lasting?' and stayed on that side through the final stored round':'')).join('. ')+'.';
+
+    const names=new Set(crossings.map(c=>c.after.club));
+    for(const rank of [boundary,boundary+1]) names.add(next.table[rank-1].club);
+    const crossingByClub=new Map(crossings.map(c=>[c.after.club,c]));
+    $('turningRows').innerHTML=next.table.filter(row=>names.has(row.club)).map(row=>{
+      const prior=before.get(row.club), cross=crossingByClub.get(row.club);
+      return '<tr><td>'+prior.rank+' → '+row.rank+'</td><th scope="row"><span class="club-name">'+
+        crest(row.club)+esc(row.club)+'</span></th><td>'+prior.points+' → '+row.points+'</td><td>'+
+        signed(prior.gd)+' → '+signed(row.gd)+'</td><td>'+esc(resultFor(row.club))+'</td><td>'+
+        (cross?(cross.entered?'Entered':'Left')+(cross.lasting?' · Lasting':''):'—')+'</td></tr>';
+    }).join('');
+
+    const form=$('turningForm'), club=$('turningClub'), feedback=$('turningScenario');
+    const candidates=crossings.filter(c=>fixtureFor(c.after.club));
+    form.hidden=!candidates.length;
+    feedback.textContent=candidates.length?'Change one score to replay the same round. All other results stay fixed.':
+      'No completed fixture is available in this round for the clubs that crossed.';
+    club.innerHTML=candidates.map(c=>'<option>'+esc(c.after.club)+'</option>').join('');
+    if(!candidates.length) return;
+    club.value=(candidates.find(c=>c.lasting&&c.entered===(race!=='relegation'))??candidates[0]).after.club;
+    const clubGoals=$('turningClubGoals'), opponentGoals=$('turningOpponentGoals');
+    const loadScore=()=>{
+      const match=fixtureFor(club.value), host=match[3]===club.value;
+      clubGoals.value=match[host?5:6];
+      opponentGoals.value=match[host?6:5];
+      feedback.textContent=club.value+' played '+match[host?4:3]+'. Try a different score to see the effect on the crossing.';
+    };
+    loadScore();
+    club.onchange=loadScore;
+    form.onsubmit=submit=>{
+      submit.preventDefault();
+      const match=fixtureFor(club.value), host=match[3]===club.value;
+      const scores=[clubGoals.valueAsNumber,opponentGoals.valueAsNumber];
+      if(!host) scores.reverse();
+      const adjusted=tableWithChangedScore(next.table,match,...scores);
+      const hypothetical=adjusted.find(row=>row.club===club.value);
+      const actual=crossingByClub.get(club.value);
+      const hypotheticalInside=inside(hypothetical.rank);
+      feedback.textContent='With '+clubGoals.value+'–'+opponentGoals.value+', '+club.value+' would be '+
+        ordinal(hypothetical.rank)+' with '+hypothetical.points+' points (actual: '+ordinal(actual.after.rank)+
+        ', '+actual.after.points+' points). '+(hypotheticalInside===actual.entered
+          ?'The club would still have crossed the line.':'The club would have stayed on its previous side of the line.');
+    };
+  };
+  timeline.onclick=event=>{
+    const button=event.target.closest('button[data-round]');
+    if(button) selectEvent(events.find(round=>round.next.label===Number(button.dataset.round)));
+  };
+  selectEvent(selected);
+}
+
 function renderRunIn(selectedYear, cutoff) {
   const picker=$('raceType');
   picker.querySelector('[value="promotion"]').hidden=leagueKey!=='championship';
   const race=picker.value;
   const summaries=seasons.map(year=>runInMetrics(year,cutoff,race));
   const row=summaries.find(item=>item.year===selectedYear);
+  const boundary=race==='title'?1:race==='promotion'?2:relegation[selectedYear]-1;
+  renderTurningPoints(selectedYear,cutoff,race,row.start,boundary);
   const last=row.weeks.at(-1);
   const count=row.weeks.length;
   const range=last?row.weeks[0].label+'–'+last.label:'—';
