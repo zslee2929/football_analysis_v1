@@ -378,3 +378,8 @@ body { font-family: system-ui, sans-serif; }
 .round-result span:last-child{text-align:right}
 .scorer-summary{margin-top:1rem}
 @media(max-width:800px){.overview-layout{grid-template-columns:minmax(0,1fr)}}
+
+#overviewPage .overview-layout > section{min-width:0}
+#overviewPage .overview-standings :is(th,td){text-align:left;white-space:nowrap;padding-inline:.55rem;font-variant-numeric:tabular-nums}
+#overviewPage .overview-standings :is(th,td):first-child{width:1%}
+#overviewPage .overview-standings .club-name{display:inline-flex;align-items:center;justify-content:flex-start;gap:.45rem;padding-inline:0}

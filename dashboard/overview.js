@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const year = Number(season.value);
     const period = leagueCache.get(year).periods.find(p => p.label === Number(week.value));
     $('overviewRows').innerHTML = period.table.map(row =>
-      '<tr><td>'+row.rank+'</td><td><button class="club-name" data-focus="'+esc(row.club)+'">'+crest(row.club)+esc(row.club)+'</button></td><td>'+row.form.length+'</td><td>'+signed(row.gd)+'</td><td><strong>'+row.points+'</strong></td></tr>').join('');
+      '<tr><td>'+row.rank+'</td><td><button class="club-name" data-focus="'+esc(row.club)+'">'+crest(row.club)+esc(row.club)+'</button></td><td>'+[row.form.length,row.wins,row.draws,row.losses,row.gf,row.ga,signed(row.gd),number(median(row.xg))].join('</td><td>')+'</td><td><strong>'+row.points+'</strong></td></tr>').join('');
     $('roundHeading').textContent = 'Matchweek '+week.value+' results';
     $('roundScores').innerHTML = MATCHES.filter(r => r[0]===year && r[1]===period.label && r[5]!=null && r[6]!=null)
       .map(r => '<div class="round-result"><span>'+esc(r[3])+'</span><b>'+r[5]+'–'+r[6]+'</b><span>'+esc(r[4])+'</span></div>').join('');
