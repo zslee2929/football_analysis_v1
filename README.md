@@ -16,7 +16,9 @@ Run this from the repository root with Python 3:
 python3 -m http.server 8000 --directory dashboard
 ```
 
-Open [http://localhost:8000](http://localhost:8000) and choose a league. The bundled data is sufficient to run the dashboard without API credentials. J1 spans 2018–2024, and the European leagues span 2018/19–2024/25. Match data, where available, is bundled as JavaScript. See the **Methodology** tab for sources and xG coverage.
+Open [http://localhost:8000](http://localhost:8000) and choose a league. The bundled data is sufficient to run the dashboard without API credentials. The J1 and European league snapshots extend through the available 2026/27 results. J1 uses the calendar-year label 2025 for the last full season before its calendar change. The spring 2026 transition competition is separate. Match data, where available, is bundled as JavaScript. See the **Methodology** tab for sources and xG coverage.
+
+Recent European scores are from Football-Data.co.uk, with matchweeks from OpenFootball. The recent J1 results are from the official J.League archive. The `imported_match_xg` table stores paired xG using the same league, season, and club names as the result rows. Its source URL identifies each provider.
 
 ## Run or deploy the backend
 
@@ -47,4 +49,4 @@ The dashboard is a snapshot. New rows in Supabase appear after the dashboard's d
 2. Commit the Sites change, then run `scripts/sync-dashboard.sh /path/to/sites-source-checkout` from this repository. This copies only the committed `dist/` tree. For a GitHub-first change, update the equivalent files in the Sites source before publishing.
 3. Review the Git diff, commit the dashboard update, and push to GitHub. Publish the corresponding Sites version to update the live dashboard.
 
-The dashboard in this repository was copied from Sites commit `8c37458c02ff1bb4814c7664ff09507546dfb480`.
+The dashboard in this repository was copied from Sites commit `2c14bc3018214be77d2a7166ce503d0a1ec5628d`.

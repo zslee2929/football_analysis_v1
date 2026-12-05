@@ -126,8 +126,9 @@ const raceNames={title:'title',promotion:'automatic promotion',relegation:'releg
 
 function runInMetrics(year, cutoff, race) {
   const season=leagueCache.get(year).periods;
-  const runIn=season.slice(-Math.ceil(season.length/3));
-  const periods=runIn.filter(period=>period.label<=cutoff);
+  const scheduledWeeks=league.seasons[year]?.weeks??season.at(-1).label;
+  const start=scheduledWeeks-Math.ceil(scheduledWeeks/3)+1;
+  const periods=season.filter(period=>period.label>=start&&period.label<=cutoff);
   const relegationLine=relegation[year];
   const boundary=race==='title'?1:race==='promotion'?2:relegationLine-1;
   const zones=[[],[],[]];
@@ -150,12 +151,12 @@ function runInMetrics(year, cutoff, race) {
     return {label,gap,club:league.short+' '+seasonLabel(year)};
   });
   const gaps=weeks.map(week=>week.gap).filter(value=>value!==null);
-  return {year,weeks,start:runIn[0].label, avgChurn:mean(zones.flat()), zones:zones.map(mean),
+  return {year,weeks,start, avgChurn:mean(zones.flat()), zones:zones.map(mean),
     avgGap:mean(gaps), closeWeeks:gaps.filter(gap=>gap<=3).length,
     crossings:gaps.length>1?crossings:null, finalGap:gaps.at(-1)??null};
 }
 
-function raceCrossings(season, start, cutoff, inside) {
+function raceCrossings(season, start, cutoff, inside, canAssessLasting) {
   return season.slice(1).flatMap((next,index)=>{
     const previous=season[index];
     if(previous.label<start||next.label>cutoff) return [];
@@ -164,7 +165,7 @@ function raceCrossings(season, start, cutoff, inside) {
       const prior=before.get(after.club);
       const entered=inside(after.rank);
       if(entered===inside(prior.rank)) return [];
-      const lasting=season.slice(index+2).every(period=>
+      const lasting=canAssessLasting&&season.slice(index+2).every(period=>
         inside(period.table.find(row=>row.club===after.club).rank)===entered);
       return [{before:prior,after,entered,lasting}];
     });
@@ -190,7 +191,7 @@ function renderTurningPoints(year, cutoff, race, start, boundary) {
   const summary=$('turningSummary'), detail=$('turningDetails');
   const inside=rank=>race==='relegation'?rank>boundary:rank<=boundary;
   const season=leagueCache.get(year).periods;
-  const events=Number.isFinite(boundary)?raceCrossings(season,start,cutoff,inside):[];
+  const events=Number.isFinite(boundary)?raceCrossings(season,start,cutoff,inside,!incompleteSeason(year)):[];
   detail.hidden=!events.length;
   if(!events.length) {
     summary.textContent=Number.isFinite(boundary)
@@ -207,7 +208,8 @@ function renderTurningPoints(year, cutoff, race, start, boundary) {
     events.find(favored)??events.at(-1);
   const lastingRounds=events.filter(event=>event.crossings.some(c=>c.lasting)).length;
   summary.textContent=events.length+' run-in '+(events.length===1?'round had':'rounds had')+
-    ' crossings. In '+lastingRounds+', at least one club stayed on its new side through the final stored round.';
+    ' crossings.'+(incompleteSeason(year)?'':' In '+lastingRounds+
+      ', at least one club stayed on its new side through the final stored round.');
   timeline.dataset.context=context;
   timeline.innerHTML=events.map(event=>'<li><button type="button" data-round="'+event.next.label+
     '" aria-pressed="false">MW '+event.next.label+
@@ -310,7 +312,7 @@ function renderRunIn(selectedYear, cutoff) {
     $('raceChart').textContent=last?'No automatic relegation line.':'No snapshots at this cutoff.';
   }
   $('raceComparison').innerHTML=summaries.map(item=>'<tr class="'+(item===row?'chosen':'')+'">'+
-    [seasonLabel(item.year),item.weeks.length?item.start+'–'+item.weeks.at(-1).label:'—',
+    [seasonOptionLabel(item.year),item.weeks.length?item.start+'–'+item.weeks.at(-1).label:'—',
       number(item.avgChurn),number(item.avgGap),item.avgGap===null?'—':item.closeWeeks+' / '+item.weeks.length,
       item.crossings??'—',item.finalGap??'—'].map(value=>'<td>'+value+'</td>').join('')+'</tr>').join('');
 }
@@ -481,7 +483,7 @@ function renderCompression(year, periods) {
     $('compressionCrossings').textContent=boundary
       ? crossed.length?raceNames[race][0].toUpperCase()+raceNames[race].slice(1)+' crossings: '+crossed.map(row=>{
         const enters=inside(row.rank);
-        const lasting=season.filter(period=>period.label>next.label).every(period=>
+        const lasting=!incompleteSeason(year)&&season.filter(period=>period.label>next.label).every(period=>
           inside(period.table.find(club=>club.club===row.club).rank)===enters);
         return row.club+' '+(enters?'entered':'left')+(lasting?' (held through season end)':'');
       }).join('; ')+'.':'No club crossed the '+raceNames[race]+' line.'
@@ -549,8 +551,12 @@ function renderLeague() {
   const margin=leader.points-runnerUp.points;
   const lead=margin?leader.club+' led '+runnerUp.club+' by '+margin+' '+(margin===1?'point':'points'):
     leader.club+' and '+runnerUp.club+' were level on points at the top';
-  $('seasonBriefTitle').textContent=seasonLabel(selected.year)+' at a glance';
-  $('seasonBrief').textContent='After Matchweek '+current.label+', '+lead+'. '+(selected.avgChurn===null
+  $('seasonBriefTitle').textContent=seasonOptionLabel(selected.year)+' at a glance';
+  const coverage=league.seasons[selected.year];
+  const progress=incompleteSeason(selected.year)
+    ? coverage.played+' of '+coverage.expected+' results available through '+coverage.through+'. '
+    : '';
+  $('seasonBrief').textContent=progress+'After Matchweek '+current.label+', '+lead+'. '+(selected.avgChurn===null
     ?'Rank churn starts in Matchweek 2.':'Clubs moved an average of '+number(selected.avgChurn)+' places per round transition through that snapshot.');
   const rate=row=>row.eligible?(100*row.upsets/row.eligible).toFixed(1)+'%':'—';
   const cards=[['churn','Avg weekly rank churn',number(selected.avgChurn)],
@@ -571,13 +577,13 @@ function renderLeague() {
   const ranked=[...compared].sort((a,b)=>b.avgChurn-a.avgChurn);
   const highest=ranked[0], lowest=ranked.at(-1);
   const tightest=[...compared].sort((a,b)=>a.last.pointsSD-b.last.pointsSD)[0];
-  $('leagueTakeaway').textContent=selected.avgChurn===null
+  $('leagueTakeaway').textContent=(incompleteSeason(2026)?'2026/27 is in progress. Compare at the same matchweek cutoff for a like-for-like view. ':'')+(selected.avgChurn===null
     ? 'Matchweek 1 establishes the baseline. Rank churn can be compared from Matchweek 2.'
     : seasonLabel(highest.year)+' had the highest average churn ('+number(highest.avgChurn)+' places per club per transition), and '+
     seasonLabel(lowest.year)+' had the lowest ('+number(lowest.avgChurn)+'). ' +seasonLabel(tightest.year)+
-    ' had the lowest points SD at its displayed cutoff ('+number(tightest.last.pointsSD)+').';
+    ' had the lowest points SD at its displayed cutoff ('+number(tightest.last.pointsSD)+').');
   $('leagueComparison').innerHTML=compared.map(row=>'<tr class="'+(row===selected?'chosen':'')+'">'+
-    [seasonLabel(row.year),row.clubs,row.weeks.length,number(row.avgChurn),number(row.swing),number(row.last.pointsSD),
+    [seasonOptionLabel(row.year),row.clubs,row.weeks.length,number(row.avgChurn),number(row.swing),number(row.last.pointsSD),
       row.last.spread,row.last.topGap,row.last.bottomGap,row.leaders.length,row.bottom.length,
       rate(row)+' ('+row.upsets+'/'+row.eligible+')'].map((value,i)=>'<td'+
       (i===9?' title="'+esc(row.leaders.join(', '))+'"':i===10?' title="'+esc(row.bottom.join(', '))+'"':'')+

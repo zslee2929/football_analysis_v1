@@ -72,7 +72,9 @@ const compareStandings = (a,b) =>
 function standings(year, windowSize) {
   const fixtures = MATCHES.filter(match => match[0] === year);
   if (!isJ1) fixtures.sort((a,b)=>Date.parse(a[2])-Date.parse(b[2]));
-  const rounds = [...new Set(fixtures.map(match => match[1]))].sort((a,b) => a-b);
+  const lastRound = league.seasons[year]?.snapshot ?? Infinity;
+  const rounds = [...new Set(fixtures.map(match => match[1]))]
+    .filter(round => round <= lastRound).sort((a,b) => a-b);
   const clubs = [...new Set(fixtures.flatMap(match => [match[3],match[4]]))];
   return rounds.map(round => {
     const clubsTable = new Map(clubs.map(club => [club,{club,points:0,gf:0,ga:0,wins:0,draws:0,losses:0,form:[],xg:[],xp:0,xpActual:0,xpGames:0}]));
@@ -326,11 +328,12 @@ const standingBadge = status => '<span class="standing-badge standing-'+status+'
 
 function renderFullStandings(period, focusClub) {
   const cut=relegation[period.year];
-  const qualifications=leagueKey==='epl'?europeanEntries[period.year]:null;
+  const isFinal=!incompleteSeason(period.year)&&period.label===standings(period.year,5).at(-1).label;
+  const qualifications=leagueKey==='epl'&&isFinal?europeanEntries[period.year]:null;
   const active=new Set();
   $('fullStandings').innerHTML=period.table.map(row=>{
     const statuses=[];
-    if(row.rank===1) statuses.push('champion');
+    if(row.rank===1&&isFinal) statuses.push('champion');
     for(const [status,clubs] of Object.entries(qualifications??{})) {
       if(clubs.includes(row.club)) statuses.push(status);
     }
@@ -378,7 +381,7 @@ function render() {
   const delta=(row,i,items)=>row && items[i-1] ? items[i-1].rank-row.rank : null;
   $('focusCrest').innerHTML=crest(name);
   $('clubBriefTitle').textContent=name+' · '+seasonLabel(latest.year);
-  $('clubBrief').textContent='The club finished '+ordinal(latest.rank)+' with '+latest.points+
+  $('clubBrief').textContent='The club ranked '+ordinal(latest.rank)+' with '+latest.points+
     ' points in the reconstructed table. '+(latest.recent==null?'':'It averaged '+
     number(latest.recent)+' points over its last '+windowSize+' matches.');
   renderClubResults(name,latest.year,bySeason?Infinity:latest.label,windowSize);
@@ -444,7 +447,7 @@ function render() {
 
   const standingsPeriod = periods.at(-1);
   $('standingsTitle').textContent='Full standings · '+seasonLabel(standingsPeriod.year)+
-    (bySeason?' final':' · Matchweek '+standingsPeriod.label);
+    (bySeason&&!incompleteSeason(standingsPeriod.year)?' final':' · Matchweek '+standingsPeriod.label);
   renderFullStandings(standingsPeriod,name);
   const keySort=$('sort').value;
   rows.sort((a,b)=>(keySort==='rank'?a.rank-b.rank:b[keySort]-a[keySort])||a.rank-b.rank||
@@ -468,7 +471,7 @@ if (typeof document !== 'undefined' && hasSelectedLeague) {
   $('xpSeasonCoverage').textContent=covered+' of '+completedFixtures.length+' completed fixtures in 2024, and zero fixtures from 2018 to 2023';
   $('coverage').textContent=MATCHES.length.toLocaleString()+' fixtures · '+seasonLabel(seasons[0])+'–'+seasonLabel(seasons.at(-1));
   for (const id of ['season','leagueSeason']) {
-    $(id).innerHTML=[...seasons].reverse().map(year=>'<option value="'+year+'">'+seasonLabel(year)+'</option>').join('');
+    $(id).innerHTML=[...seasons].reverse().map(year=>'<option value="'+year+'">'+seasonOptionLabel(year)+'</option>').join('');
     $(id).value=String(seasons.at(-1));
   }
   for(const id of ['mode','season','club','window','benchmark','sort']) $(id).addEventListener('change',render);

@@ -148,4 +148,18 @@ alter table public.europe_match_xg enable row level security;
 revoke all on public.europe_match_xg from anon, authenticated;
 grant select, insert, update on public.europe_match_xg to service_role;
 
+create table if not exists public.imported_match_xg (
+    league text not null check (league in ('epl','championship','la_liga','bundesliga','serie_a','ligue_1')),
+    season integer not null,
+    home_team text not null,
+    away_team text not null check (away_team <> home_team),
+    home_xg numeric not null check (home_xg >= 0 and home_xg < 'Infinity'::numeric),
+    away_xg numeric not null check (away_xg >= 0 and away_xg < 'Infinity'::numeric),
+    source_url text not null,
+    primary key (league, season, home_team, away_team)
+);
+alter table public.imported_match_xg enable row level security;
+revoke all on public.imported_match_xg from anon, authenticated;
+grant select, insert, update on public.imported_match_xg to service_role;
+
 commit;
