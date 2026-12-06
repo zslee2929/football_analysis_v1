@@ -53,6 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
       .map(r => '<div class="round-result"><span>'+esc(r[3])+'</span><b>'+r[5]+'–'+r[6]+'</b><span>'+esc(r[4])+'</span></div>').join('');
   }
   function showSeason() {
+    if ($('analysisTopic').value === 'difficulty') renderDifficulty();
     const year = Number(season.value);
     const periods = leagueCache.get(year).periods;
     week.innerHTML = periods.map(p=>'<option>'+p.label+'</option>').join('');
@@ -136,6 +137,8 @@ document.addEventListener('DOMContentLoaded', () => {
   $('overviewRows').onclick=event=>{
     const button=event.target.closest('[data-focus]');
     if (!button) return;
+    $('analysisTopic').value='fluctuation';
+    switchAnalysis();
     page('analysis');
     $('clubTab').click();
     $('mode').value='round';
