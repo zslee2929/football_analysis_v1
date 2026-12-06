@@ -413,3 +413,10 @@ body { font-family: system-ui, sans-serif; }
 .next-opponents{display:grid;grid-template-columns:repeat(5,minmax(6.5rem,1fr));gap:.6rem;min-width:35rem}
 .next-opponents>span{display:grid;grid-template-rows:1fr auto;align-content:start;white-space:normal;font-size:.82rem}
 .next-opponents b{font-variant-numeric:tabular-nums}
+.fixture-band{display:inline-flex;align-items:baseline;gap:.4rem;border-radius:.35rem;padding:.2rem .45rem;white-space:nowrap;font-size:.83rem}
+.fixture-band strong{font-variant-numeric:tabular-nums}
+.fixture-band.band-0{color:#19503d;background:#cbe8d9}
+.fixture-band.band-1{color:#34583b;background:#e6f2e2}
+.fixture-band.band-2{color:#464b50;background:#eceeed}
+.fixture-band.band-3{color:#704415;background:#fae8cc}
+.fixture-band.band-4{color:#812d32;background:#f5d6d5}

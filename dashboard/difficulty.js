@@ -51,8 +51,18 @@ async function renderDifficulty(){
     scheduleRequest??=fetch('upcoming.json').then(r=>{if(!r.ok)throw Error();return r.json();});
     const snapshot=await scheduleRequest, season=Number($('mainSeason').value);
     const {teams,usePPG}=upcomingRows(season,season===2026?snapshot[leagueKey]||[]:[]);
+    const rated=teams.filter(t=>Number.isFinite(t.average)).map(t=>Number(t.average.toFixed(2)));
+    const bands=['Easiest','Easier','Typical','Harder','Hardest'];
+    function difficultyBadge(value){
+      if(!Number.isFinite(value))return '—';
+      const score=Number(value.toFixed(2));
+      const below=rated.filter(v=>v<score).length;
+      const tied=rated.filter(v=>v===score).length;
+      const band=Math.min(4,Math.floor(5*(below+tied/2)/rated.length));
+      return '<span class="fixture-band band-'+band+'"><strong>'+number(value)+'</strong> '+bands[band]+'</span>';
+    }
     const columns=[['club','Club'],['form','Recent form'],['next','Next five opponents'],['average','Average fixture difficulty']];
-    panel.innerHTML='<h2>Next five league fixtures</h2><p>'+esc(seasonLabel(season))+' · '+(season===2026?'Schedule from 6 Dec 2026. '+(usePPG?'Scores use opponent venue PPG because this season has no xG coverage.':'Scores use current opponent venue xG strength and projected league rest.')+' Higher is harder.':'This season has ended.')+' Form runs oldest to newest.</p><div class="table"><table class="next-five"><thead><tr>'+columns.map(([k,v])=>'<th scope="col"><button type="button" data-order="'+k+'">'+v+'</button></th>').join('')+'</tr></thead><tbody></tbody></table></div>';
+    panel.innerHTML='<h2>Next five league fixtures</h2><p>'+esc(seasonLabel(season))+' · '+(season===2026?'Schedule from 6 Dec 2026. '+(usePPG?'Scores use opponent venue PPG because this season has no xG coverage.':'Scores use current opponent venue xG strength and projected league rest.')+' Higher is harder.':'This season has ended.')+' Form runs oldest to newest.</p>'+ (rated.length?'<p class="fixture-band-note">Colors compare next-five averages within this league, from easiest (green) to hardest (red).</p>':'')+'<div class="table"><table class="next-five"><thead><tr>'+columns.map(([k,v])=>'<th scope="col"><button type="button" data-order="'+k+'">'+v+'</button></th>').join('')+'</tr></thead><tbody></tbody></table></div>';
     const label=f=>f.club+' ('+f.venue+')';
     function draw(){
       const {key,direction}=scheduleOrder;
@@ -65,7 +75,7 @@ async function renderDifficulty(){
         b.title=b.dataset.order==='form'?'Sort by points earned in the last five games':b.dataset.order==='next'?'Sort by opponent names in fixture order':'Sort this column';
         b.onclick=()=>{scheduleOrder={key:b.dataset.order,direction:active?-direction:['form','average'].includes(b.dataset.order)?-1:1};draw();};
       }
-      panel.querySelector('tbody').innerHTML=teams.map(t=>'<tr><th scope="row"><span class="next-club">'+crest(t.club)+esc(t.club)+'</span></th><td>'+t.form.map(r=>'<span class="form-mark form-'+r+'">'+r+'</span>').join('')+'</td><td><div class="next-opponents">'+(t.next.map(f=>'<span title="'+esc(f.date)+'"><span>'+esc(label(f))+'</span><b>'+number(f.score)+'</b></span>').join('')||'—')+'</div></td><td><strong>'+number(t.average)+'</strong></td></tr>').join('');
+      panel.querySelector('tbody').innerHTML=teams.map(t=>'<tr><th scope="row"><span class="next-club">'+crest(t.club)+esc(t.club)+'</span></th><td>'+t.form.map(r=>'<span class="form-mark form-'+r+'">'+r+'</span>').join('')+'</td><td><div class="next-opponents">'+(t.next.map(f=>'<span title="'+esc(f.date)+'"><span>'+esc(label(f))+'</span><b>'+number(f.score)+'</b></span>').join('')||'—')+'</div></td><td>'+difficultyBadge(t.average)+'</td></tr>').join('');
     }
     draw();
   }catch{scheduleRequest=undefined;panel.textContent='Could not load the schedule. Select Schedule difficulty again to retry.';}
