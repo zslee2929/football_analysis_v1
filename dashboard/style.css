@@ -423,3 +423,5 @@ body { font-family: system-ui, sans-serif; }
 
 .next-opponents details{min-width:0;white-space:normal;overflow-wrap:anywhere}
 .next-opponents .fixture-identity{display:inline-flex;align-items:center;gap:.25rem;vertical-align:middle;white-space:nowrap}
+
+.fixture-picks{white-space:nowrap}

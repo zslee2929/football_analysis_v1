@@ -42,6 +42,14 @@ function fixtureForecast(current,previous,h,a){
   const draw=3-points[0]-points[1];
   return {goals:[home,away],points,draw,win:points.map(p=>(p-draw)/3)};
 }
+function mostLikelyPoints(forecast,venue){
+  if(!forecast)return null;
+  const i=venue==='H'?0:1;
+  const chances=[forecast.win[i],forecast.draw,forecast.win[1-i]];
+  const highest=Math.max(...chances);
+  const leaders=chances.filter(p=>Math.abs(p-highest)<1e-12);
+  return leaders.length===1?[3,1,0][chances.indexOf(highest)]:null;
+}
 function upcomingRows(season,fixtures) {
   const played=MATCHES.filter(r=>r[0]===season && r[5]!=null && r[6]!=null).sort((a,b)=>Date.parse(a[2])-Date.parse(b[2]));
   const teams=new Map();
@@ -69,7 +77,7 @@ function upcomingRows(season,fixtures) {
         .7*mean(history.filter(r=>r.x!=null).map(r=>r.x))+.3*mean(recent.map(r=>r.x)):null;
       const rest=when-target.last,other=when-opp.last;
       const modifier=usePPG?0:rest<=3&&other>=6?.25:other<=3&&rest>=6?-.15:0;
-      target.next.push({club:opp.club,date,venue,forecast,xp:forecast?.points[venue==='H'?0:1]??null,score:strength==null?null:strength+modifier});
+      target.next.push({club:opp.club,date,venue,forecast,pick:mostLikelyPoints(forecast,venue),xp:forecast?.points[venue==='H'?0:1]??null,score:strength==null?null:strength+modifier});
     }
     home.last=away.last=when;
   }
@@ -78,6 +86,7 @@ function upcomingRows(season,fixtures) {
     t.formPoints=t.form.reduce((sum,r)=>sum+(r==='W'?3:r==='D'?1:0),0);
     const rated=t.next.filter(f=>f.score!=null);
     t.projected=t.next.length===5&&t.next.every(f=>Number.isFinite(f.xp))?t.next.reduce((sum,f)=>sum+f.xp,0):null;
+    t.pickTotal=t.next.length===5&&t.next.every(f=>f.pick!=null)?t.next.reduce((sum,f)=>sum+f.pick,0):null;
     t.average=rated.length===5?mean(rated.map(f=>f.score)):null;
   }
   return {teams:[...teams.values()],usePPG};
@@ -99,9 +108,9 @@ async function renderDifficulty(){
       const band=Math.min(4,Math.floor(5*(below+tied/2)/rated.length));
       return '<span class="fixture-band band-'+band+'"><strong>'+number(value)+'</strong> '+bands[band]+'</span>';
     }
-    const columns=[['club','Club'],['form','Recent form'],['next','Next five opponents'],['average','Average fixture difficulty'],['projected','Projected pts / 15']];
+    const columns=[['club','Club'],['form','Recent form'],['next','Next five opponents'],['pickTotal','Likely pts per fixture'],['average','Average fixture difficulty'],['projected','Projected pts / 15']];
     panel.innerHTML='<h2>Next five league fixtures</h2><p>'+esc(seasonLabel(season))+' · '+(season===2026?'Schedule from 6 Dec 2026. '+(usePPG?'Scores use opponent venue PPG because this season has no xG coverage.':'Scores use current opponent venue xG strength and projected league rest.')+' Higher is harder.':'This season has ended.')+' Form runs oldest to newest.</p>'+ (rated.length?'<p class="fixture-band-note">Colors compare next-five averages within this league, from easiest (green) to hardest (red).</p>':'')+'<div class="table"><table class="next-five"><thead><tr>'+columns.map(([k,v])=>'<th scope="col"><button type="button" data-order="'+k+'">'+v+'</button></th>').join('')+'</tr></thead><tbody></tbody></table></div>';
-    panel.insertAdjacentHTML('beforeend','<details><summary>How fixture difficulty and projected points are calculated</summary><p>FDR rates the opponent at the fixture venue. It combines 70% season xG difference and 30% recent venue xG difference, plus a league-rest adjustment. With no season xG, the table uses opponent venue points per game for FDR and leaves xP blank.</p><p>Projected points (xP) use both clubs. Attack is xG created divided by the league expectation for the same mix of home and away games. Defence uses xG conceded in the same way. Each strength blends current xG-covered matches with three matches of weight from last season, or a league-average starting value for clubs without a prior record. The three-match weight was tested on early-season Premier League data and is used across leagues here.</p><p>For each side, multiply the league home or away scoring average by its attack and the opposing defence. Independent Poisson goal probabilities give the chances of each scoreline. Add the winning and drawing scorelines, then calculate xP = 3 × win probability + draw probability. The five-game total sums unrounded xP.</p><p><b>Worked example · EPL, frozen after MW5.</b> Liverpool hosting Arsenal had FDR +0.38. Liverpool projected 1.00 goals and Arsenal 1.43. From Liverpool’s perspective the probabilities were 26.5% win, 26.7% draw and 46.8% loss, giving 1.06 xP. Arsenal had 1.67 xP and won 1–0.</p></details>');
+    panel.insertAdjacentHTML('beforeend','<details><summary>How fixture difficulty and projected points are calculated</summary><p>FDR rates the opponent at the fixture venue. It combines 70% season xG difference and 30% recent venue xG difference, plus a league-rest adjustment. With no season xG, the table uses opponent venue points per game for FDR and leaves xP blank.</p><p>Projected points (xP) use both clubs. Attack is xG created divided by the league expectation for the same mix of home and away games. Defence uses xG conceded in the same way. Each strength blends current xG-covered matches with three matches of weight from last season, or a league-average starting value for clubs without a prior record. The three-match weight was tested on early-season Premier League data and is used across leagues here.</p><p>For each side, multiply the league home or away scoring average by its attack and the opposing defence. Independent Poisson goal probabilities give the chances of each scoreline. Add the winning and drawing scorelines, then calculate xP = 3 × win probability + draw probability. The five-game total sums unrounded xP. Likely points follow the opponents in fixture order. Each pick uses the single most probable outcome for that club: 3 for a win, 1 for a draw, or 0 for a loss. A dash means the forecast is unavailable or the highest probabilities are tied.</p><p><b>Worked example · EPL, frozen after MW5.</b> Liverpool hosting Arsenal had FDR +0.38. Liverpool projected 1.00 goals and Arsenal 1.43. From Liverpool’s perspective the probabilities were 26.5% win, 26.7% draw and 46.8% loss, giving 1.06 xP. Arsenal had 1.67 xP and won 1–0.</p></details>');
     const label=f=>f.club+' ('+f.venue+')';
     function fixtureCell(f,name){
       const initials=f.club.split(/\s+/).slice(0,3).map(word=>word[0]).join('');
@@ -114,6 +123,10 @@ async function renderDifficulty(){
       }
       return '<details><summary title="'+esc(name)+'">'+head+'<br>FDR '+number(f.score)+'<br><b>xP '+number(f.xp)+'</b></summary><small>'+detail+'</small></details>';
     }
+    function pointPick(f){
+      const title=label(f)+' · '+(f.pick==null?'No single forecast':({3:'Win',1:'Draw',0:'Loss'})[f.pick]);
+      return '<span class="form-mark" title="'+esc(title)+'" aria-label="'+esc(title)+'">'+(f.pick??'—')+'</span>';
+    }
     function draw(){
       const {key,direction}=scheduleOrder;
       const value=t=>key==='form'?t.formPoints:key==='next'?t.next.map(label).join('|'):t[key];
@@ -122,10 +135,10 @@ async function renderDifficulty(){
         const active=b.dataset.order===key;
         b.parentElement.setAttribute('aria-sort',active?(direction===1?'ascending':'descending'):'none');
         b.textContent=columns.find(c=>c[0]===b.dataset.order)[1]+(active?(direction===1?' ↑':' ↓'):' ↕');
-        b.title=b.dataset.order==='form'?'Sort by points earned in the last five games':b.dataset.order==='next'?'Sort by opponent names in fixture order':'Sort this column';
-        b.onclick=()=>{scheduleOrder={key:b.dataset.order,direction:active?-direction:['form','average','projected'].includes(b.dataset.order)?-1:1};draw();};
+        b.title=b.dataset.order==='pickTotal'?'Sort by the sum of five likely points picks':b.dataset.order==='form'?'Sort by points earned in the last five games':b.dataset.order==='next'?'Sort by opponent names in fixture order':'Sort this column';
+        b.onclick=()=>{scheduleOrder={key:b.dataset.order,direction:active?-direction:['form','average','projected','pickTotal'].includes(b.dataset.order)?-1:1};draw();};
       }
-      panel.querySelector('tbody').innerHTML=teams.map(t=>'<tr><th scope="row"><span class="next-club">'+crest(t.club)+esc(t.club)+'</span></th><td>'+t.form.map(r=>'<span class="form-mark form-'+r+'">'+r+'</span>').join('')+'</td><td><div class="next-opponents">'+(t.next.map(f=>fixtureCell(f,label(f))).join('')||'—')+'</div></td><td>'+difficultyBadge(t.average)+'</td><td><strong>'+number(t.projected)+'</strong></td></tr>').join('');
+      panel.querySelector('tbody').innerHTML=teams.map(t=>'<tr><th scope="row"><span class="next-club">'+crest(t.club)+esc(t.club)+'</span></th><td>'+t.form.map(r=>'<span class="form-mark form-'+r+'">'+r+'</span>').join('')+'</td><td><div class="next-opponents">'+(t.next.map(f=>fixtureCell(f,label(f))).join('')||'—')+'</div></td><td class="fixture-picks">'+(t.next.map(pointPick).join('')||'—')+'</td><td>'+difficultyBadge(t.average)+'</td><td><strong>'+number(t.projected)+'</strong></td></tr>').join('');
     }
     draw();
   }catch{scheduleRequest=undefined;panel.textContent='Could not load the schedule. Select Schedule difficulty again to retry.';}
