@@ -406,3 +406,10 @@ body { font-family: system-ui, sans-serif; }
 .profile-link{background:none;border:0;padding:2px 0;text-align:left;color:inherit;text-decoration:underline;text-underline-offset:3px}
 #playerProfile{padding:12px;border:1px solid #cbcbcb;border-radius:8px;margin:8px 0}#playerProfile img{vertical-align:middle}
 #playerProfile dl{display:flex;flex-wrap:wrap;gap:8px 20px;margin:8px 0}#playerProfile dt{font-size:.78rem}#playerProfile dd{font-weight:700;margin:0}
+
+.next-five th,.next-five td{text-align:left;vertical-align:middle}
+.next-five th button{background:transparent;color:inherit;border:0;font:inherit;cursor:pointer;padding:4px 0}
+.next-club{display:inline-flex;align-items:center;gap:.45rem;white-space:nowrap}
+.next-opponents{display:grid;grid-template-columns:repeat(5,minmax(6.5rem,1fr));gap:.6rem;min-width:35rem}
+.next-opponents>span{display:grid;grid-template-rows:1fr auto;align-content:start;white-space:normal;font-size:.82rem}
+.next-opponents b{font-variant-numeric:tabular-nums}
