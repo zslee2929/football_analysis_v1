@@ -420,3 +420,6 @@ body { font-family: system-ui, sans-serif; }
 .fixture-band.band-2{color:#464b50;background:#eceeed}
 .fixture-band.band-3{color:#704415;background:#fae8cc}
 .fixture-band.band-4{color:#812d32;background:#f5d6d5}
+
+.next-opponents details{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.next-opponents .fixture-identity{display:inline-flex;align-items:center;gap:.25rem;vertical-align:middle;white-space:nowrap}

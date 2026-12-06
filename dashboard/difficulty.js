@@ -104,10 +104,15 @@ async function renderDifficulty(){
     panel.insertAdjacentHTML('beforeend','<details><summary>How fixture difficulty and projected points are calculated</summary><p>FDR rates the opponent at the fixture venue. It combines 70% season xG difference and 30% recent venue xG difference, plus a league-rest adjustment. With no season xG, the table uses opponent venue points per game for FDR and leaves xP blank.</p><p>Projected points (xP) use both clubs. Attack is xG created divided by the league expectation for the same mix of home and away games. Defence uses xG conceded in the same way. Each strength blends current xG-covered matches with three matches of weight from last season, or a league-average starting value for clubs without a prior record. The three-match weight was tested on early-season Premier League data and is used across leagues here.</p><p>For each side, multiply the league home or away scoring average by its attack and the opposing defence. Independent Poisson goal probabilities give the chances of each scoreline. Add the winning and drawing scorelines, then calculate xP = 3 × win probability + draw probability. The five-game total sums unrounded xP.</p><p><b>Worked example · EPL, frozen after MW5.</b> Liverpool hosting Arsenal had FDR +0.38. Liverpool projected 1.00 goals and Arsenal 1.43. From Liverpool’s perspective the probabilities were 26.5% win, 26.7% draw and 46.8% loss, giving 1.06 xP. Arsenal had 1.67 xP and won 1–0.</p></details>');
     const label=f=>f.club+' ('+f.venue+')';
     function fixtureCell(f,name){
-      const head='<span>'+esc(name)+'</span><br>FDR '+number(f.score);
-      if(!f.forecast)return '<span>'+head+'<br>xP —</span>';
-      const j=f.venue==='H'?0:1,m=f.forecast,pct=v=>(100*v).toFixed(1)+'%';
-      return '<details><summary>'+head+'<br><b>xP '+number(f.xp)+'</b></summary><small>'+esc(f.date)+'<br>Projected goals (club–opponent): '+number(m.goals[j])+'–'+number(m.goals[1-j])+'<br>Win '+pct(m.win[j])+' · Draw '+pct(m.draw)+' · Loss '+pct(m.win[1-j])+'</small></details>';
+      const initials=f.club.split(/\s+/).slice(0,3).map(word=>word[0]).join('');
+      const badge=crest(f.club)||'<b class="fixture-initials">'+esc(initials)+'</b>';
+      const head='<span class="fixture-identity"><span class="rank-sr">'+esc(f.club)+'</span>'+badge+' ('+esc(f.venue)+')</span>';
+      let detail=esc(name)+'<br>'+esc(f.date);
+      if(f.forecast){
+        const j=f.venue==='H'?0:1,m=f.forecast,pct=v=>(100*v).toFixed(1)+'%';
+        detail+='<br>Projected goals (club–opponent): '+number(m.goals[j])+'–'+number(m.goals[1-j])+'<br>Win '+pct(m.win[j])+' · Draw '+pct(m.draw)+' · Loss '+pct(m.win[1-j]);
+      }
+      return '<details><summary title="'+esc(name)+'">'+head+'<br>FDR '+number(f.score)+'<br><b>xP '+number(f.xp)+'</b></summary><small>'+detail+'</small></details>';
     }
     function draw(){
       const {key,direction}=scheduleOrder;
