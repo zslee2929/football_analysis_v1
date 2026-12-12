@@ -1,6 +1,7 @@
 """Railway football data refresh. Never log provider payloads or credentials."""
 import json
 from results import update_results
+from valuations import history
 import os
 import threading
 import time
@@ -73,6 +74,11 @@ def refresh():
     info = {'records': 0, 'requests': 0, 'restricted': [], 'errors': []}
     try:
         update_results(rpc, info)
+        try:
+            history(rpc, info)
+        except Exception as error:
+            info['errors'].append('Valuations ' + type(error).__name__ + ' ' + str(getattr(error, 'code', '')))
+
         call('progress', details=info)
         state, remaining = check_provider()
         info.update(provider=state, available_at_start=remaining)
@@ -121,13 +127,15 @@ def refresh():
                 break
             info['records'] += call('details',league=item['league'],rows=[row])
             call('progress', details=info)
-        # The status panel reads the last completed measurement.
-        rpc('measure_football_health')
     except Exception as error:
         reason = str(error) if isinstance(error, ProviderError) else type(error).__name__
         if isinstance(error, HTTPError):
             reason += ' ' + str(error.code)
         info['errors'].append(reason)
+    try:
+        rpc('measure_football_health')
+    except Exception as error:
+        info['errors'].append('Coverage ' + type(error).__name__)
     outcome = 'partial' if info['errors'] or info['restricted'] else 'complete'
     call('finish', outcome=outcome, details=info)
     print('Football sync', outcome, info, flush=True)
