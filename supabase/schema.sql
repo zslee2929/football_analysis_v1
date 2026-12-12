@@ -21,12 +21,17 @@ create table if not exists public.epl_match_import (
     season integer not null,
     matchweek smallint not null check (matchweek between 1 and 38),
     match_date date not null,
-    kickoff_at timestamptz,
+    kickoff_at timestamptz not null,
     home_team text not null,
     away_team text not null check (away_team <> home_team),
     home_goals smallint not null check (home_goals >= 0),
     away_goals smallint not null check (away_goals >= 0),
     fixture jsonb not null,
+    fixture_id bigint not null unique,
+    round text,
+    status text not null,
+    team_stats jsonb,
+    player_stats jsonb,
     source_url text not null,
     primary key (season, home_team, away_team)
 );
@@ -41,6 +46,11 @@ create table if not exists public.championship_match_import (
     home_goals smallint not null check (home_goals >= 0),
     away_goals smallint not null check (away_goals >= 0),
     fixture jsonb not null,
+    fixture_id bigint not null unique,
+    round text,
+    status text not null,
+    team_stats jsonb,
+    player_stats jsonb,
     source_url text not null,
     primary key (season, home_team, away_team)
 );
@@ -73,11 +83,17 @@ create table if not exists public.la_liga_match_import (
     season integer not null,
     matchweek smallint not null check (matchweek between 1 and 38),
     match_date date not null,
-    kickoff_at timestamptz,
+    kickoff_at timestamptz not null,
     home_team text not null,
     away_team text not null check (home_team <> away_team),
     home_goals smallint not null check (home_goals >= 0),
     away_goals smallint not null check (away_goals >= 0),
+    fixture_id bigint not null unique,
+    round text,
+    status text not null,
+    team_stats jsonb,
+    player_stats jsonb,
+    fixture jsonb not null,
     source_url text not null,
     primary key (season, home_team, away_team)
 );
@@ -89,11 +105,17 @@ create table if not exists public.bundesliga_match_import (
     season integer not null,
     matchweek smallint not null check (matchweek between 1 and 38),
     match_date date not null,
-    kickoff_at timestamptz,
+    kickoff_at timestamptz not null,
     home_team text not null,
     away_team text not null check (home_team <> away_team),
     home_goals smallint not null check (home_goals >= 0),
     away_goals smallint not null check (away_goals >= 0),
+    fixture_id bigint not null unique,
+    round text,
+    status text not null,
+    team_stats jsonb,
+    player_stats jsonb,
+    fixture jsonb not null,
     source_url text not null,
     primary key (season, home_team, away_team)
 );
@@ -105,11 +127,17 @@ create table if not exists public.serie_a_match_import (
     season integer not null,
     matchweek smallint not null check (matchweek between 1 and 38),
     match_date date not null,
-    kickoff_at timestamptz,
+    kickoff_at timestamptz not null,
     home_team text not null,
     away_team text not null check (home_team <> away_team),
     home_goals smallint not null check (home_goals >= 0),
     away_goals smallint not null check (away_goals >= 0),
+    fixture_id bigint not null unique,
+    round text,
+    status text not null,
+    team_stats jsonb,
+    player_stats jsonb,
+    fixture jsonb not null,
     source_url text not null,
     primary key (season, home_team, away_team)
 );
@@ -121,11 +149,17 @@ create table if not exists public.ligue_1_match_import (
     season integer not null,
     matchweek smallint not null check (matchweek between 1 and 38),
     match_date date not null,
-    kickoff_at timestamptz,
+    kickoff_at timestamptz not null,
     home_team text not null,
     away_team text not null check (home_team <> away_team),
     home_goals smallint not null check (home_goals >= 0),
     away_goals smallint not null check (away_goals >= 0),
+    fixture_id bigint not null unique,
+    round text,
+    status text not null,
+    team_stats jsonb,
+    player_stats jsonb,
+    fixture jsonb not null,
     source_url text not null,
     primary key (season, home_team, away_team)
 );
@@ -166,4 +200,14 @@ create table if not exists public.league_scoring_snapshots (league text not null
 
 alter table public.league_scoring_snapshots add column if not exists player_details jsonb check(jsonb_typeof(player_details)='object');
 create table if not exists public.league_position_notes (league text not null,season integer not null,source_url text not null,positions jsonb not null, primary key(league,season)); alter table public.league_position_notes enable row level security; revoke all on public.league_position_notes from anon,authenticated,public; grant select,insert,update on public.league_position_notes to service_role;
+create table if not exists public.league_schedule_snapshots (
+    league text not null,
+    season integer not null,
+    as_of date not null,
+    fixtures jsonb not null check (jsonb_typeof(fixtures)='array'),
+    primary key(league,season,as_of)
+);
+alter table public.league_schedule_snapshots enable row level security;
+revoke all on public.league_schedule_snapshots from public,anon,authenticated;
+grant select,insert,update on public.league_schedule_snapshots to service_role;
 commit;

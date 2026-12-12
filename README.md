@@ -50,3 +50,22 @@ The dashboard is a snapshot. New rows in Supabase appear after the dashboard's d
 3. Review the Git diff, commit the dashboard update, and push to GitHub. Publish the corresponding Sites version to update the live dashboard.
 
 The dashboard in this repository was copied from Sites commit `31e6a7ae584d237f729fae4ae8774144dc4128fa`.
+
+## Football analytics in Supabase
+
+For a fresh database run supabase/schema.sql and supabase/fixture_difficulty.sql, load the historical source rows, then apply the SQL in supabase/migrations in filename order. The migrations depend on the existing public import tables and the fdr_matches view. Use a database owner for setup. These SQL schemas are for trusted readers.
+
+- bronze.match_import combines the seven original import tables, including their JSON.
+- silver.clubs and silver.club_aliases resolve provider spellings. New imports register unfamiliar names automatically. Review new aliases before using them for comparisons. Match identifiers combine league and source fixture ID, including local negative IDs.
+- silver.matches has one row per fixture. silver.match_team_stats has one row per club per fixture. silver.reported_team_stats preserves provider metric values and units. silver.player_season_stats reads available profiles from the latest stored scoring snapshots.
+- gold.club_form follows kickoff order. gold.standings, gold.club_volatility and gold.league_volatility use nominal gameweeks and break ties by goal difference, goals scored and club name. These are results-based standings before disciplinary deductions. gold.data_quality reports coverage.
+- gold.fixture_predictions stores versioned records for dated schedules. The 2026-12-06 batch was reconstructed from dashboard commit 31e6a7a with node scripts/forecast-snapshot.cjs. The script emits JSON rows in league, club, opponent, venue, date, method, FDR, win, draw, loss order. It never writes credentials or calls the provider. Future prediction batches require a new dated schedule and an explicit insert. gold.model_validation matches completed games on clubs, venue and UTC date. Rescheduled fixtures require reconciliation before evaluation.
+
+Example for the Supabase SQL editor:
+
+```sql
+select * from gold.data_quality order by season desc, league;
+select * from gold.club_form
+where league = 'epl' and season = 2026 and club_name = 'Liverpool'
+order by kickoff_at desc limit 5;
+```
