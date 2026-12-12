@@ -1,5 +1,6 @@
 """Railway football data refresh. Never log provider payloads or credentials."""
 import json
+from results import update_results
 import os
 import threading
 import time
@@ -61,26 +62,6 @@ LEAGUES = {'j1': 98, 'epl': 39, 'championship': 40, 'bundesliga': 78,
            'la_liga': 140, 'serie_a': 135, 'ligue_1': 61}
 
 
-def import_details(call, batch):
-    from collections import defaultdict
-    requested = {r['api_id']: r['league'] for r in batch}
-    fixtures = football('fixtures', ids='-'.join(map(str, requested)))
-    rows = defaultdict(list)
-    for match in fixtures:
-        fid = match['fixture']['id']
-        league = requested.get(fid)
-        if not league or match['league']['id'] != LEAGUES[league]:
-            continue
-        team_ids = [match['teams'][v]['id'] for v in ('home', 'away')]
-        stats = {r['team']['id']: r for r in match.get('statistics') or []}
-        ordered = [stats[i] for i in team_ids if i in stats]
-        players = [p for p in match.get('players') or [] if p.get('players') and p['team']['id'] in team_ids]
-        rows[league].append(dict(id=fid, stats=ordered, players=players if len(players)==2 else []))
-    if not rows:
-        raise ProviderError('empty fixture batch')
-    return sum(call('details', league=l, rows=items) for l, items in rows.items())
-
-
 def refresh():
     run = rpc('football_worker', action='claim')
     if not run:
@@ -91,6 +72,8 @@ def refresh():
 
     info = {'records': 0, 'requests': 0, 'restricted': [], 'errors': []}
     try:
+        update_results(rpc, info)
+        call('progress', details=info)
         state, remaining = check_provider()
         info.update(provider=state, available_at_start=remaining)
         call('progress', details=info)
@@ -115,13 +98,31 @@ def refresh():
                 call('map', league=league, season=year, state='restricted', matches=[])
             call('progress', details=info)
         queue = call('queue')
-        for i in range(0, len(queue), 20):
-            if info['requests'] >= budget:
+        for item in queue:
+            if info['requests'] + 2 > budget:
                 break
-            time.sleep(8)
-            info['requests'] += 1
-            info['records'] += import_details(call, queue[i:i+20])
+            fid = item['api_id']
+            row = dict(id=fid, players=[], stats=[])
+            for key, endpoint in [('players','players'), ('stats','statistics')]:
+                time.sleep(8)
+                info['requests'] += 1
+                try:
+                    values = football('fixtures/'+endpoint, fixture=fid)
+                except ProviderError as exc:
+                    if str(exc) not in ('plan', 'season'):
+                        raise
+                    info['restricted'].append(item['league']+' '+endpoint)
+                    continue
+                if len(values)==2:
+                    if key=='players' and not all(team.get('players') for team in values):
+                        continue
+                    row[key]=values
+            if not row['players'] and not row['stats'] and any('players' in x for x in info['restricted']):
+                break
+            info['records'] += call('details',league=item['league'],rows=[row])
             call('progress', details=info)
+        # The status panel reads the last completed measurement.
+        rpc('measure_football_health')
     except Exception as error:
         reason = str(error) if isinstance(error, ProviderError) else type(error).__name__
         if isinstance(error, HTTPError):
