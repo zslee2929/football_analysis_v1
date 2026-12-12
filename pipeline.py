@@ -2,6 +2,7 @@
 import json
 from results import update_results
 from valuations import history
+from forecasts import archive
 import os
 import threading
 import time
@@ -132,6 +133,10 @@ def refresh():
         if isinstance(error, HTTPError):
             reason += ' ' + str(error.code)
         info['errors'].append(reason)
+    try:
+        info['predictions'] = archive(rpc)
+    except Exception as error:
+        info['errors'].append('Predictions ' + type(error).__name__ + ' ' + str(getattr(error, 'code', '')))
     try:
         rpc('measure_football_health')
     except Exception as error:
