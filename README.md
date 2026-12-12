@@ -49,7 +49,7 @@ The dashboard is a snapshot. New rows in Supabase appear after the dashboard's d
 2. Commit the Sites change, then run `scripts/sync-dashboard.sh /path/to/sites-source-checkout` from this repository. This copies only the committed `dist/` tree. For a GitHub-first change, update the equivalent files in the Sites source before publishing.
 3. Review the Git diff, commit the dashboard update, and push to GitHub. Publish the corresponding Sites version to update the live dashboard.
 
-The dashboard in this repository was copied from Sites commit `31e6a7ae584d237f729fae4ae8774144dc4128fa`.
+The dashboard in this repository was copied from Sites commit `541c056dd16bb26cc40d491da9ceed81583f69af`.
 
 ## Football analytics in Supabase
 
@@ -59,7 +59,7 @@ For a fresh database run supabase/schema.sql and supabase/fixture_difficulty.sql
 - silver.clubs and silver.club_aliases resolve provider spellings. New imports register unfamiliar names automatically. Review new aliases before using them for comparisons. Match identifiers combine league and source fixture ID, including local negative IDs.
 - silver.matches has one row per fixture. silver.match_team_stats has one row per club per fixture. silver.reported_team_stats preserves provider metric values and units. silver.player_season_stats reads available profiles from the latest stored scoring snapshots.
 - gold.club_form follows kickoff order. gold.standings, gold.club_volatility and gold.league_volatility use nominal gameweeks and break ties by goal difference, goals scored and club name. These are results-based standings before disciplinary deductions. gold.data_quality reports coverage.
-- gold.fixture_predictions stores versioned records for dated schedules. The 2026-12-06 batch was reconstructed from dashboard commit 31e6a7a with node scripts/forecast-snapshot.cjs. The script emits JSON rows in league, club, opponent, venue, date, method, FDR, win, draw, loss order. It never writes credentials or calls the provider. Future prediction batches require a new dated schedule and an explicit insert. gold.model_validation matches completed games on clubs, venue and UTC date. Rescheduled fixtures require reconciliation before evaluation.
+- gold.fixture_predictions stores versioned records for dated schedules. The 2026-12-06 batch was reconstructed from dashboard commit 31e6a7a with node scripts/forecast-snapshot.cjs. The script emits JSON rows in league, club, opponent, venue, date, method, FDR, win, draw, loss order. It never writes credentials or calls the provider. Railway archives forecasts daily using the latest stored schedule. The as_of field identifies the schedule and forecast_date identifies the new prediction. gold.model_validation matches completed games on clubs, venue and UTC date. Rescheduled fixtures require reconciliation before evaluation.
 
 Example for the Supabase SQL editor:
 
@@ -69,3 +69,14 @@ select * from gold.club_form
 where league = 'epl' and season = 2026 and club_name = 'Liverpool'
 order by kickoff_at desc limit 5;
 ```
+
+
+## Automatic refresh and monitoring
+
+The existing Railway web process starts a background thread. It checks Supabase every 15 minutes for a due run. The database admits one worker at a time and normally starts a run every six hours. A stopped or sleeping service cannot run jobs. An interrupted run is reclaimable after 45 minutes. The job uses the same server credentials as the importer.
+
+- Results use the 2026/27 Football-Data.co.uk CSV files, the verified OpenFootball pairing-to-round map in fixtures-2026.json, and the official J.League results archive. Change season configuration and the fixture mapping before the next season. A conflicting score blocks that competition's transaction for review.
+- API-Football discovery checks up to four league seasons per run. Single-fixture requests are spaced eight seconds apart. The workload is capped at 21 provider requests per run after the status check and reserves ten available calls. Plan-restricted seasons are deferred for 30 days. The matching rule requires a mapped home and away team, identical scores and kickoffs less than one day apart.
+- silver.match_player_stats expands individual fixture records. API-Football and ESPN player identifiers are distinct. Market history uses the public Kaggle davidcariboo/player-scores files, with unambiguous normalized names and dates of birth. Successful history imports are retried weekly.
+- Predictions only use future dates from the latest saved 2026 schedule. Verify new schedule releases and postponements separately. Season performance views update on query. The website's football pages use their bundled snapshots.
+- The pulse icon calls public.football_health() with the publishable key. It returns only selected aggregate diagnostics. The dashboard labels the packaged report if a live call fails. Import functions require the service role. Check bronze.refresh_runs for execution history and bronze.provider_seasons for delayed imports.

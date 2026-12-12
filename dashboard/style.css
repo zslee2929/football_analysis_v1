@@ -425,3 +425,21 @@ body { font-family: system-ui, sans-serif; }
 .next-opponents .fixture-identity{display:inline-flex;align-items:center;gap:.25rem;vertical-align:middle;white-space:nowrap}
 
 .fixture-picks{white-space:nowrap}
+#healthOpen,#healthClose{display:inline-grid;place-items:center;width:36px;height:36px;flex:none;padding:0;border-radius:50%;cursor:pointer}
+#healthOpen{position:relative;color:inherit;background:transparent;border:1px solid #cbcbcb85}
+#healthOpen:hover{background:#6d8196}
+#healthOpen[data-alert=true]::after{content:"";position:absolute;right:0;top:0;width:8px;height:8px;background:#ffc575;border-radius:50%}
+#healthPanel{width:min(1100px,96vw);max-width:96vw;max-height:88dvh;overflow:auto;padding:clamp(14px,2vw,24px);color:#363636;background:#fffef7;border:1px solid #cbcbcb;border-radius:14px}
+#healthPanel::backdrop{background:#1b253077}
+.health-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.health-head h2{margin:0;font-size:1.3rem}
+#healthClose{font-size:1.5rem;line-height:1}
+#healthState,#healthPanel p,.health-summary{font-size:.875rem}
+.health-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;background:#edf1f4;border-radius:8px;padding:14px}
+.health-summary strong{display:block;margin-top:4px}
+#healthPanel .table{overflow:auto}
+#healthPanel :is(th,td){white-space:nowrap;text-align:right;padding:10px 8px}
+#healthPanel th:first-child{text-align:left;position:sticky;left:0;background:#f3f3ed}
+#healthPanel .health-warn{color:#903821;font-weight:600}
+#healthPanel summary{cursor:pointer}
+@media(max-width:600px){.health-summary{grid-template-columns:1fr 1fr}.mast-tools{gap:6px}#switchLeague{font-size:.8rem}}
