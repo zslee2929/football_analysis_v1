@@ -119,4 +119,6 @@ if __name__ == '__main__':
             parser.error('--from must be earlier than or equal to --to')
         run_import(args)
     else:
+        import pipeline
+        pipeline.start()
         ThreadingHTTPServer(('0.0.0.0', int(os.environ.get('PORT', '8080'))), ResultsHandler).serve_forever()
